@@ -322,6 +322,13 @@ class GhostControllerTest {
     }
 
     @Test
+    void aChosenFloorFurniBlinksLikeTheChosenTileThenStops() {
+        client.clear();
+        ghost.blink(77);
+        assertEquals(List.of("WiredFurniHighlight [77] t1 s100 E5FF a1 e4", "WiredFurniHighlight [77] t1 s0 E5FF"), client);
+    }
+
+    @Test
     void aTileSizeUsesAnyTileOfThatSizeInTheRoom() {
         room.putFloor(new FloorFurni(103, 11854, 9, 9, 0, 0));
         ghost.setTileType(11854);

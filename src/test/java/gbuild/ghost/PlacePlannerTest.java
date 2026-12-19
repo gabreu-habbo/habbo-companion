@@ -104,4 +104,28 @@ class PlacePlannerTest {
         assertEquals(new PacketStep("MoveObject", List.of(TILE, 2, 1, 0)),
                 PlacePlanner.plan(flat, Map.of(1, OK), m, TILE, dims).steps().get(0));
     }
+
+    @Test
+    void aBiggerTileStaysWhollyOnTheFloorNextToAWall() {
+        RoomModel m = new RoomModel();
+        m.setFloorPlan("0000\r0000\r0000\r0000\r");
+        m.putFloor(new FloorFurni(TILE, 4931, 0, 0, 0, 0));                // the 2x2 tile
+        // a 1x1 piece on the last column: the tile's corner there would leave half of it off the floor
+        GhostBlock b = GhostBlock.of(List.of(new FloorFurni(1, 5, 3, 1, 0.0, 0)));
+        MovePlanner.Plan p = PlacePlanner.plan(b, Map.of(1, OK), m, TILE);
+        assertEquals(new PacketStep("MoveObject", List.of(TILE, 2, 1, 0)), p.steps().get(0));
+        assertEquals(new PacketStep("MoveObject", List.of(1, 3, 1, 0)), p.steps().get(2), "the furni still goes to its square");
+        // the door square never takes the tile
+        m.setDoor(2, 2, 2);
+        assertEquals(new PacketStep("MoveObject", List.of(TILE, 2, 0, 0)), PlacePlanner.plan(b, Map.of(1, OK), m, TILE).steps().get(0));
+    }
+
+    @Test
+    void inTheMiddleTheTileCornerIsTheFurniSquare() {
+        RoomModel m = new RoomModel();
+        m.setFloorPlan("0000\r0000\r0000\r0000\r");
+        m.putFloor(new FloorFurni(TILE, 4931, 0, 0, 0, 0));
+        GhostBlock b = GhostBlock.of(List.of(new FloorFurni(1, 5, 1, 1, 0.0, 0)));
+        assertEquals(new PacketStep("MoveObject", List.of(TILE, 1, 1, 0)), PlacePlanner.plan(b, Map.of(1, OK), m, TILE).steps().get(0));
+    }
 }

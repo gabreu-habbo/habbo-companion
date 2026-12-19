@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.3",
+        Version = "1.0.4",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {
@@ -110,6 +110,10 @@ public class GBuild extends ExtensionForm {
     private gbuild.room.FloorCrop.Result cropPending;
     private int[] cropDoor;
     private final ToggleButton gear = iconToggle("gear", "Configurações");
+    /** Ocultar: on, each furni clicked in the game turns invisible (only here); the X shows them all again. */
+    private final ToggleButton hideBtn = iconToggle("eyeoff", "Ocultar mobis: ligue e clique nos mobis no jogo");
+    private final Button showHidden = new Button();
+    private gbuild.selection.Hider hider;
 
     // ---- navigation ----
     private final ToggleGroup tabs = new ToggleGroup(), subs = new ToggleGroup();
@@ -252,6 +256,19 @@ public class GBuild extends ExtensionForm {
         charView.setOnChange(() -> { if (current.character() && !settingsOpen) render(); });
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "gbuild-extras"); t.setDaemon(true); return t; })
                 .scheduleAtFixedRate(() -> { try { extras.tick(System.currentTimeMillis()); } catch (RuntimeException ignored) { } }, 5, 5, java.util.concurrent.TimeUnit.SECONDS);
+        hideBtn.setOnAction(e -> {
+            if (picker == null || hider == null) { hideBtn.setSelected(false); log("Conecte o G-Build ao jogo primeiro."); return; }
+            boolean on = hideBtn.isSelected();
+            picker.setHideClick(on ? hider::hide : null);
+            status(on ? "Ocultar ligado: clique nos mobis no jogo para escondê-los. Clique de novo aqui para desligar."
+                    : "Ocultar desligado. Os mobis escondidos continuam escondidos até você clicar no X.");
+        });
+        showHidden.setOnAction(e -> {
+            if (hider == null) return;
+            int n = hider.count();
+            hider.showAll();
+            status(n == 1 ? "1 mobi voltou a aparecer." : n + " mobis voltaram a aparecer.");
+        });
         gear.setOnAction(e -> {
             selectionOff();
             settingsOpen = gear.isSelected();
@@ -454,8 +471,26 @@ public class GBuild extends ExtensionForm {
         who.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(who, Priority.ALWAYS);
         who.setMinWidth(0);
-        for (ToggleButton b : new ToggleButton[]{pin, gear}) { b.getStyleClass().add("gb-quiet"); b.setGraphic(Icons.of(b == pin ? "pin" : "gear", 18)); }
-        HBox tools = new HBox(4, pin, gear);
+        for (ToggleButton b : new ToggleButton[]{pin, hideBtn, gear}) {
+            b.getStyleClass().add("gb-quiet");
+            b.setGraphic(Icons.of(b == pin ? "pin" : b == hideBtn ? "eyeoff" : "gear", 18));
+        }
+        javafx.scene.Node xMark = Icons.of("x", 9);
+        xMark.setTranslateX(-1);   // the glyph sits a pixel low and right of the circle's center
+        xMark.setTranslateY(-1);
+        showHidden.setGraphic(xMark);
+        showHidden.getStyleClass().add("gb-hide-x");
+        showHidden.setFocusTraversable(false);
+        showHidden.setVisible(false);
+        showHidden.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
+        showHidden.setAlignment(Pos.CENTER);
+        showHidden.setMinSize(16, 16);
+        showHidden.setMaxSize(16, 16);
+        StackPane hideWrap = new StackPane(hideBtn, showHidden);
+        StackPane.setAlignment(showHidden, Pos.TOP_RIGHT);
+        showHidden.setTranslateX(4);
+        showHidden.setTranslateY(-2);
+        HBox tools = new HBox(4, pin, hideWrap, gear);
         tools.setAlignment(Pos.CENTER_RIGHT);
         HBox h = new HBox(12, face, who, tools);
         h.setAlignment(Pos.CENTER_LEFT);
@@ -877,6 +912,7 @@ public class GBuild extends ExtensionForm {
                 if (cls == null) { status("Ainda carregando os dados dos mobis: tente de novo."); return; }
                 fillPiece = f;
                 fillCls = cls;
+                if (ghost != null) ghost.blink(f.id());
                 gbuild.ghost.Footprint fp = gbuild.ghost.Footprint.of(0, 0, f.rot(), sizes.dims(f.typeId()));
                 int[] d = {fp.w(), fp.h()};
                 Platform.runLater(() -> {
@@ -1505,6 +1541,12 @@ public class GBuild extends ExtensionForm {
         picker.setOwnMove(engine::isOwnMove);
         engine.setOnIdle(() -> { sleepQuietly(350); look.refresh(); });   // the game drops the outline of moved furni
         walls = new WallMover(room, engine);
+        hider = new gbuild.selection.Hider(this::sendToClient);
+        hider.addListener(() -> Platform.runLater(() -> {
+            int n = hider.count();
+            showHidden.setVisible(n > 0);
+            showHidden.setTooltip(new Tooltip(n == 1 ? "Mostrar o mobi escondido" : "Mostrar os " + n + " mobis escondidos"));
+        }));
         ghost = new GhostController(room, items, selection, engine, this::sendToClient, this::log,
                 (ms, r) -> { Thread t = new Thread(() -> { sleepQuietly(ms); r.run(); }, "gbuild-ghost"); t.setDaemon(true); t.start(); },
                 () -> look.refresh());
@@ -1557,7 +1599,7 @@ public class GBuild extends ExtensionForm {
             } finally { p.resetReadIndex(); }
         });
         intercept(HMessage.Direction.TOCLIENT, "RoomReady", m -> {
-            ghost.roomChanged(); walls.forget(); tilePick.cancel();
+            ghost.roomChanged(); walls.forget(); tilePick.cancel(); hider.forget();
             HPacket p = m.getPacket();
             try { p.readString(); roomId = p.readInteger(); } catch (RuntimeException ignored) { } finally { p.resetReadIndex(); }
             Platform.runLater(this::refresh);

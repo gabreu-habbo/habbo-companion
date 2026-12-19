@@ -140,6 +140,9 @@ public class GhostController {
         if (chosenTile >= 0) blinkTile(chosenTile);
     }
 
+    /** Any furni the user just chose (Preencher's floor) blinks like the chosen stack tile. */
+    public void blink(int id) { blinkTile(id); }
+
     /** The chosen stack tile glows (pulsing) for a moment so the user sees which one it is, then stops. */
     private void blinkTile(int id) {
         int[] fx = tileEffect;

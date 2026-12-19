@@ -806,27 +806,26 @@ public class GPresetImporter {
     }
 
     /**
-     * The order furni are moved into place: one whole stack (square) at a time, bottom first, and in each stack the
-     * triggers last, so a wired stack only comes alive when it is complete and is never left half built.
+     * The order G-Presets moves furni into place: the preset's own order, with every trigger after everything
+     * else, so no wired stack comes alive before all of its effects, conditions and extras are in place.
      */
-    static List<PresetFurni> stackByStack(List<PresetFurni> furni) {
-        List<PresetFurni> out = new ArrayList<>(furni);
-        out.sort(Comparator.<PresetFurni>comparingInt(f -> f.getLocation().getX() + f.getLocation().getY())
-                .thenComparingInt(f -> f.getLocation().getX())
-                .thenComparingInt(f -> f.getLocation().getY())
-                .thenComparing(f -> f.getClassName().startsWith("wf_trg_"))
-                .thenComparingDouble(f -> f.getLocation().getZ()));
+    static List<PresetFurni> gPresetsOrder(List<PresetFurni> furni) {
+        List<PresetFurni> out = new ArrayList<>();
+        for (PresetFurni f : furni) if (!isTrigger(f)) out.add(f);
+        for (PresetFurni f : furni) if (isTrigger(f)) out.add(f);
         return out;
     }
 
+    private static boolean isTrigger(PresetFurni f) { return f.getClassName().startsWith("wf_trg_"); }
+
     /**
-     * {@link #stackByStack}, except that a furni wider than the stack tile goes before anything at its height or
+     * {@link #gPresetsOrder}, except that a furni wider than the stack tile goes before anything at its height or
      * higher on its other squares: those squares are not under the tile, so whatever already stands there would lift
      * it into the air. {@code dims} gives the squares a furni covers ({w, h}, rotation applied); {@code tile} is the
      * biggest stack tile's {w, h}.
      */
     static List<PresetFurni> moveOrder(List<PresetFurni> furni, java.util.function.Function<PresetFurni, int[]> dims, int[] tile) {
-        List<PresetFurni> order = stackByStack(furni);
+        List<PresetFurni> order = gPresetsOrder(furni);
         int n = order.size();
         int[][] box = new int[n][];
         for (int i = 0; i < n; i++) {
@@ -860,12 +859,14 @@ public class GPresetImporter {
         boolean[] done = new boolean[n];
         List<PresetFurni> out = new ArrayList<>(n);
         while (out.size() < n) {
+            while (!ready.isEmpty() && done[ready.peek()]) ready.poll();
             int next;
-            if (!ready.isEmpty()) next = ready.poll();
-            else {                                         // a loop: take the first left in stack order
-                next = 0;
-                while (done[next]) next++;
-            }
+            int firstLeft = 0;
+            while (done[firstLeft]) firstLeft++;
+            boolean onlyTriggersReady = ready.isEmpty() || isTrigger(order.get(ready.peek()));
+            if (onlyTriggersReady && !isTrigger(order.get(firstLeft))) next = firstLeft; // triggers stay last
+            else if (!ready.isEmpty()) next = ready.poll();
+            else next = firstLeft;                         // a loop: take the first left in order
             if (done[next]) continue;
             done[next] = true;
             out.add(order.get(next));

@@ -37,7 +37,7 @@ foreach ($pat in $bundle) {
 Remove-Item META-INF -Recurse -Force -ErrorAction SilentlyContinue
 Pop-Location
 Copy-Item out/classes/* out/fat -Recurse -Force
-"Main-Class: gbuild.GBuildLauncher`r`nBuild-Jdk: 21`r`nBuild-Jdk-Spec: 21`r`nImplementation-Title: G-Build`r`nImplementation-Version: 1.0.3`r`n" |
+"Main-Class: gbuild.GBuildLauncher`r`nBuild-Jdk: 21`r`nBuild-Jdk-Spec: 21`r`nImplementation-Title: G-Build`r`nImplementation-Version: 1.0.4`r`n" |
     Set-Content -Encoding ascii out/manifest.txt
 & $jar cfm out/GBuild.jar out/manifest.txt -C out/fat .
 if ($LASTEXITCODE -ne 0) { throw "jar failed" }

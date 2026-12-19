@@ -69,7 +69,7 @@ try {
     New-Item -Force $key | Out-Null
     $size = [int]((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
     $values = @{
-        DisplayName = $name; DisplayIcon = "$exe,0"; DisplayVersion = "1.0.3"; Publisher = $name
+        DisplayName = $name; DisplayIcon = "$exe,0"; DisplayVersion = "1.0.4"; Publisher = $name
         InstallLocation = $dir; EstimatedSize = $size; NoModify = 1; NoRepair = 1
         UninstallString = "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$dir\uninstall.ps1`""
     }

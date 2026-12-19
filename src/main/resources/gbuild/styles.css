@@ -76,6 +76,11 @@
 .gb-root .gb-danger .gb-ico { -fx-stroke: #ffb3bd; }
 
 .gb-root .gb-icon-btn { -fx-padding: 0; -fx-min-width: 36; -fx-pref-width: 36; -fx-max-width: 36; }
+/* Ocultar: the X over the button that shows the hidden furni again */
+.gb-root .gb-hide-x { -fx-background-color: #e5484d; -fx-background-radius: 8; -fx-border-color: #16171b; -fx-border-width: 1.5; -fx-border-radius: 8;
+    -fx-padding: 0; -fx-min-width: 16; -fx-pref-width: 16; -fx-max-width: 16; -fx-min-height: 16; -fx-pref-height: 16; -fx-max-height: 16; -fx-cursor: hand; }
+.gb-root .gb-hide-x .gb-ico { -fx-stroke: #ffffff; -fx-stroke-width: 3; }
+.gb-root .gb-hide-x:hover { -fx-background-color: #ff6b70; }
 .gb-root .gb-icon-btn.gb-quiet { -fx-min-width: 32; -fx-pref-width: 32; -fx-max-width: 32; -fx-min-height: 32; -fx-pref-height: 32; }
 
 /* ---- profile header ---- */

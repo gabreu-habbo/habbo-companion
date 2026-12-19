@@ -37,7 +37,8 @@ class MoveOrderTest {
     @Test
     void aBlockOnTheOtherSquareOfABigFurniWaitsForIt() {
         PresetFurni big = f(1, "floor2x2", 3, 3, 0.0), block = f(2, "block", 4, 3, 0.0), top = f(3, "block", 4, 3, 1.0);
-        assertEquals(List.of(1, 2, 3), ids(GPresetImporter.moveOrder(List.of(top, block, big), MoveOrderTest::size, new int[]{1, 1})));
+        // the big floor first; then the preset's own order (the stack tile gives each its height)
+        assertEquals(List.of(1, 3, 2), ids(GPresetImporter.moveOrder(List.of(top, block, big), MoveOrderTest::size, new int[]{1, 1})));
     }
 
     @Test
@@ -46,13 +47,5 @@ class MoveOrderTest {
         List<Integer> out = ids(GPresetImporter.moveOrder(List.of(a, b), MoveOrderTest::size, new int[]{1, 1}));
         assertEquals(2, out.size());
         assertTrue(out.containsAll(List.of(1, 2)));
-    }
-
-    @Test
-    void stillOneStackAtATimeWithTriggersLast() {
-        List<PresetFurni> in = List.of(
-                f(1, "wf_trg_walks", 0, 0, 0.0), f(2, "wf_act_move", 0, 0, 0.5),
-                f(3, "wf_trg_says", 2, 0, 0.0), f(4, "wf_act_show", 2, 0, 0.5));
-        assertEquals(List.of(2, 1, 4, 3), ids(GPresetImporter.moveOrder(in, MoveOrderTest::size, new int[]{1, 1})));
     }
 }

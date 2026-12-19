@@ -51,6 +51,12 @@ public class UiShots {
                     }
                     shot(st, out, s.name().toLowerCase());
                 }
+                show.invoke(ui, GBuild.Screen.MOVER);
+                ((javafx.scene.control.ToggleButton) get(ui, "hideBtn")).setSelected(true);
+                ((javafx.scene.control.Button) get(ui, "showHidden")).setVisible(true);
+                smallShot(st, out, "ocultar", 400, 520);
+                ((javafx.scene.control.ToggleButton) get(ui, "hideBtn")).setSelected(false);
+                ((javafx.scene.control.Button) get(ui, "showHidden")).setVisible(false);
                 show.invoke(ui, GBuild.Screen.EXPORTAR);
                 ((javafx.scene.control.ToggleButton) get(ui, "pickRoom")).setSelected(true);
                 shot(st, out, "exportar-quarto");

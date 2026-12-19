@@ -59,6 +59,9 @@ public final class PresetsController {
     public PresetConfig load(String name) {
         loaded = name == null ? null : PresetConfigUtils.loadPreset(name);
         loadedName = loaded == null ? null : name;
+        int tiles = HelperTiles.strip(loaded);
+        if (tiles > 0) log.accept(tiles + (tiles == 1 ? " lajota salva no preset ficou de fora" : " lajotas salvas no preset ficaram de fora")
+                + ": o app usa a lajota do quarto para montar.");
         return loaded;
     }
 
@@ -139,7 +142,7 @@ public final class PresetsController {
         Thread t = new Thread(() -> {
             host.ensureLoaded();
             host.getExporter().exportIds(ids, false,
-                    cfg -> { if (floorPlan != null && !floorPlan.isEmpty()) cfg.setFloorPlan(floorPlan); done.accept(PresetConfigUtils.savePreset(n, cfg)
+                    cfg -> { if (floorPlan != null && !floorPlan.isEmpty()) cfg.setFloorPlan(floorPlan); HelperTiles.strip(cfg); done.accept(PresetConfigUtils.savePreset(n, cfg)
                             ? "Preset salvo: " + n + " (" + cfg.getFurniture().size() + " mobis)"
                             : "Não consegui gravar o arquivo do preset."); },
                     fail -> done.accept("Preset não salvo: " + fail));

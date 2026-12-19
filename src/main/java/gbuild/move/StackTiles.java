@@ -109,9 +109,9 @@ public final class StackTiles {
         FloorFurni fit = null, biggest = null;
         for (FloorFurni f : room.floor()) {
             if (!isStackTile(f.typeId())) continue;
-            int s = SIZE.get(f.typeId());
-            if (s >= minSize && (fit == null || s < SIZE.get(fit.typeId()))) fit = f;
-            if (biggest == null || s > SIZE.get(biggest.typeId())) biggest = f;
+            int s = size(f.typeId());
+            if (s >= minSize && (fit == null || s < size(fit.typeId()))) fit = f;
+            if (biggest == null || s > size(biggest.typeId())) biggest = f;
         }
         FloorFurni best = fit != null ? fit : biggest;
         return best == null ? -1 : best.id();

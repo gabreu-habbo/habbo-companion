@@ -121,6 +121,16 @@ public class InGameSelector {
         return !floor && (wallPacket || id < 0) && wallExists.test(Math.abs(id));
     }
 
+    /** Ocultar on: a click on a furni the app knows hides it, unless a ghost, an own move or a pick takes it first. */
+    static boolean hides(boolean hideMode, boolean ignored, boolean picking, boolean floor, boolean wall) {
+        return hideMode && !ignored && !picking && (floor || wall);
+    }
+
+    private volatile java.util.function.BiConsumer<Integer, Boolean> hideClick = null;
+
+    /** Ocultar: while set, each furni clicked in the game is blocked and handed over (id, is wall item); null: off. */
+    public void setHideClick(java.util.function.BiConsumer<Integer, Boolean> h) { hideClick = h; }
+
     static boolean blocks(boolean selectionMode, int id, IntPredicate ownMove) {
         return selectionMode && !ownMove.test(Math.abs(id));
     }
@@ -131,6 +141,17 @@ public class InGameSelector {
         int id = furniId(name, p);
         IntConsumer armed = pickNext;
         boolean canPick = armed != null && !wallPacket && id > 0 && floorExists.test(id);
+        java.util.function.BiConsumer<Integer, Boolean> hide = hideClick;
+        if (hide != null && id != 0) {
+            boolean known = !wallPacket && floorExists.test(id);
+            boolean onWall = isWall(known, wallPacket || name.equals("PickupObject"), id, wallExists);
+            boolean ignored = ignore.test(Math.abs(id)) || ownMove.test(Math.abs(id));
+            if (hides(true, ignored, canPick, known, onWall)) {
+                m.setBlocked(true);
+                if (debounce.accept(onWall ? -Math.abs(id) : id, now)) hide.accept(Math.abs(id), onWall);
+                return;
+            }
+        }
         Action a = decide(selectionMode, locked.getAsBoolean(), ignore.test(Math.abs(id)) || ownMove.test(Math.abs(id)), canPick);
         if (a == Action.PASS) return;
         // ClickFurni may carry wall items as negative ids

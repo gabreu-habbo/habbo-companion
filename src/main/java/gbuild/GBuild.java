@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.0",
+        Version = "1.0.1",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {
@@ -120,6 +120,8 @@ public class GBuild extends ExtensionForm {
     private gbuild.character.CharacterView charView;
     private final VBox nav = new VBox();
     private final VBox content = new VBox(20);
+    /** The screens scroll when the window is shorter than them (small screens, Windows zoom); the top and the bar stay. */
+    private final javafx.scene.control.ScrollPane page = new javafx.scene.control.ScrollPane(content);
     private final HBox actionBar = new HBox(8);
 
     // ---- selection ----
@@ -197,7 +199,7 @@ public class GBuild extends ExtensionForm {
     private final ToggleGroup sourceGroup = new ToggleGroup();
     private final ToggleButton[] sourceOptions = new ToggleButton[SOURCES.length];
     private final gbuild.ui.Switch copyIncomplete = new gbuild.ui.Switch();
-    private final Button importGPresets = withIcon(new Button("Importar presets do G-Presets"), "download");
+    private final Button importGPresets = withIcon(new Button("Importar presets de uma pasta"), "download");
     /** Configurações › Entrada: the keys in use, the ones being edited (saved with Salvar alterações), the one recording. */
     private gbuild.keys.KeyMap keyMap = gbuild.keys.KeyMap.load(setting("keys", null));
     private gbuild.keys.KeyMap keyDraft = keyMap.copy();
@@ -264,7 +266,15 @@ public class GBuild extends ExtensionForm {
         HBox.setHgrow(mainBtn, Priority.ALWAYS);
         mainBtn.setOnAction(e -> mainRun.run());
         nav.setStyle("-fx-padding: 0 16 0 16;");
-        StackPane middle = new StackPane(content, notices.toasts());
+        nav.widthProperty().addListener((o, a, b) -> narrowTabs());
+        page.setFitToWidth(true);
+        page.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        page.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        page.setFocusTraversable(false);
+        page.getStyleClass().add("gb-page");
+        // the shortcuts come before the scrolling (arrows, space) so the pads keep working
+        page.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, this::shortcut);
+        StackPane middle = new StackPane(page, notices.toasts());
         StackPane.setAlignment(notices.toasts(), Pos.BOTTOM_CENTER);
         notices.setOnResize(() -> Platform.runLater(this::fitWindow));
         root.setTop(new VBox(header(), nav));
@@ -594,6 +604,18 @@ public class GBuild extends ExtensionForm {
         refresh();
     }
 
+    /** Below this width the tab names would be cut ("PERSONAG…"): the tabs drop their icons instead. */
+    private static final double NARROW_NAV = 366;
+
+    private void narrowTabs() {
+        double inner = nav.getWidth() - nav.snappedLeftInset() - nav.snappedRightInset();
+        boolean narrow = nav.getWidth() > 0 && inner < NARROW_NAV;
+        javafx.scene.control.ContentDisplay d = narrow ? javafx.scene.control.ContentDisplay.TEXT_ONLY
+                : javafx.scene.control.ContentDisplay.LEFT;
+        for (ToggleButton t : new ToggleButton[]{tabChar, tabBuild, tabPresets}) t.setContentDisplay(d);
+        for (Node n : nav.lookupAll(".gb-sub-tab")) if (n instanceof ToggleButton t) t.setContentDisplay(d);
+    }
+
     private ToggleButton subTab(String text, String icon, Screen s) {
         ToggleButton t = new ToggleButton(text);
         t.setGraphic(Icons.of(icon, 15));
@@ -639,6 +661,8 @@ public class GBuild extends ExtensionForm {
         gear.setSelected(false);
         render();
         if (rearm && !(s == Screen.EXPORTAR && pickRoom.isSelected())) arm(true, false);
+        if (was != s) page.setVvalue(0);                 // a new screen starts at its top
+        narrowTabs();
     }
 
     /** Screens that pick furni in the room (the blue light can stay on when moving between them). */
@@ -704,8 +728,20 @@ public class GBuild extends ExtensionForm {
         render();
     }
 
+    /** As tall as the screen needs, but never past the screen: what does not fit scrolls. */
     private void fitWindow() {
-        if (primaryStage != null && primaryStage.getScene() != null) primaryStage.sizeToScene();
+        if (primaryStage == null || primaryStage.getScene() == null) return;
+        primaryStage.sizeToScene();
+        javafx.collections.ObservableList<javafx.stage.Screen> on = javafx.stage.Screen.getScreensForRectangle(
+                primaryStage.getX(), primaryStage.getY(), Math.max(1, primaryStage.getWidth()), Math.max(1, primaryStage.getHeight()));
+        javafx.geometry.Rectangle2D a = (on.isEmpty() ? javafx.stage.Screen.getPrimary() : on.get(0)).getVisualBounds();
+        gbuild.ui.WindowFit.Box f = gbuild.ui.WindowFit.fit(
+                new gbuild.ui.WindowFit.Box(primaryStage.getX(), primaryStage.getY(), primaryStage.getWidth(), primaryStage.getHeight()),
+                new gbuild.ui.WindowFit.Box(a.getMinX(), a.getMinY(), a.getWidth(), a.getHeight()));
+        if (f.w() != primaryStage.getWidth()) primaryStage.setWidth(f.w());
+        if (f.h() != primaryStage.getHeight()) primaryStage.setHeight(f.h());
+        if (f.x() != primaryStage.getX()) primaryStage.setX(f.x());
+        if (f.y() != primaryStage.getY()) primaryStage.setY(f.y());
     }
 
     private static String mobis(int n) { return n + (n == 1 ? " mobi" : " mobis"); }
@@ -1307,8 +1343,12 @@ public class GBuild extends ExtensionForm {
                 render();
             }
         });
-        root.setOnKeyPressed(e -> {
-            if (e.getTarget() instanceof javafx.scene.control.TextInputControl || settingsOpen) return;
+        root.setOnKeyPressed(this::shortcut);
+    }
+
+    private void shortcut(javafx.scene.input.KeyEvent e) {
+        {
+            if (e.isConsumed() || e.getTarget() instanceof javafx.scene.control.TextInputControl || settingsOpen) return;
             String k = e.getCode().getName();
             gbuild.keys.KeyMap.Action a = keyMap.action(k, e.isShortcutDown(), e.isShiftDown(), e.isAltDown());
             if (a != null) {
@@ -1326,7 +1366,7 @@ public class GBuild extends ExtensionForm {
                 Direction d = Direction.fromNumpad(k.charAt(k.length() - 1) - '0');
                 if (d != null) { onMove(d, pad.step()); e.consume(); }
             }
-        });
+        }
     }
 
     /** Enter: the main action of the screen. */
@@ -1688,12 +1728,28 @@ public class GBuild extends ExtensionForm {
         Platform.runLater(this::refresh);
     }
 
+    /** Opens a folder picker (already at the G-Presets folder when one is found) and copies the presets in it. */
     private void importFromGPresets() {
+        java.nio.file.Path ours = java.nio.file.Path.of(PresetConfigUtils.presetPath());
+        javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
+        chooser.setTitle("Escolha a pasta dos presets (G-Presets, G-Build ou G-Earth)");
+        java.util.List<java.nio.file.Path> known = gbuild.presets.GPresetsImport.findAll(ours, presetRoots());
+        java.io.File start = (known.isEmpty()
+                ? java.nio.file.Path.of(System.getProperty("user.home"), "Downloads") : known.get(0)).toFile();
+        if (start.isDirectory()) chooser.setInitialDirectory(start);
+        java.io.File picked = chooser.showDialog(importGPresets.getScene() == null ? null : importGPresets.getScene().getWindow());
+        if (picked == null) return;
         try {
-            int[] r = importPresets(java.nio.file.Path.of(PresetConfigUtils.presetPath()));
-            if (r[2] == 0) { status("Não achei o G-Presets nem o G-Build do G-Earth em Downloads, Documentos ou Área de Trabalho."); return; }
-            status(r[0] + (r[0] == 1 ? " preset importado" : " presets importados")
-                    + (r[1] > 0 ? " (" + r[1] + " já existiam)." : "."));
+            java.util.List<java.nio.file.Path> from = gbuild.presets.GPresetsImport.inPicked(picked.toPath(), ours);
+            if (from.isEmpty()) { status("Não achei presets nessa pasta. Escolha a pasta do G-Presets, do G-Build ou do G-Earth."); return; }
+            int copied = 0, skipped = 0;
+            for (java.nio.file.Path f : from) {
+                gbuild.presets.GPresetsImport.Result r = gbuild.presets.GPresetsImport.copy(f, ours);
+                copied += r.copied();
+                skipped += r.skipped();
+            }
+            status(copied + (copied == 1 ? " preset importado" : " presets importados")
+                    + (skipped > 0 ? " (" + skipped + " já existiam)." : "."));
             refreshPresetList();
         } catch (java.io.IOException | RuntimeException ex) {
             status("Não deu para importar: " + ex.getMessage());

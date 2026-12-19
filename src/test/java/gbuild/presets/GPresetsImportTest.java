@@ -56,6 +56,45 @@ class GPresetsImportTest {
                 GPresetsImport.findAll(ours, java.util.List.of(home.resolve("Downloads"), home.resolve("nao-existe"))));
     }
 
+    // ---- the folder the person picks in "Importar presets"
+
+    @Test
+    void aPickedFolderWithPresetFilesIsUsedAsItIs(@TempDir Path home) throws Exception {
+        Path ours = Files.createDirectories(home.resolve("data/presets"));
+        Path picked = Files.createDirectories(home.resolve("meus presets"));
+        Files.writeString(picked.resolve("casa.json"), "{}");
+        assertEquals(java.util.List.of(picked), GPresetsImport.inPicked(picked, ours));
+    }
+
+    @Test
+    void pickingTheGPresetsFolderFindsItsPresetsInside(@TempDir Path home) throws Exception {
+        Path ours = Files.createDirectories(home.resolve("data/presets"));
+        Path gp = home.resolve("Extensions/G-Presets_1.2.13");
+        Path presets = Files.createDirectories(gp.resolve("extension/presets"));
+        Files.writeString(presets.resolve("casa.json"), "{}");
+        assertEquals(java.util.List.of(presets), GPresetsImport.inPicked(gp, ours));
+        assertEquals(java.util.List.of(presets), GPresetsImport.inPicked(gp.resolve("extension"), ours));
+    }
+
+    @Test
+    void pickingTheGEarthFolderFindsGPresetsAndGBuildInIt(@TempDir Path home) throws Exception {
+        Path ours = Files.createDirectories(home.resolve("data/presets"));
+        Path gearth = home.resolve("G-Earth-windows-x64");
+        Path gp = Files.createDirectories(gearth.resolve("Extensions/G-Presets_1.2.13/extension/presets"));
+        Path gb = Files.createDirectories(gearth.resolve("Extensions/G-Build_1.0.0/extension/presets"));
+        assertEquals(java.util.Set.of(gp, gb), java.util.Set.copyOf(GPresetsImport.inPicked(gearth, ours)));
+        assertEquals(java.util.Set.of(gp, gb),
+                java.util.Set.copyOf(GPresetsImport.inPicked(gearth.resolve("Extensions"), ours)));
+    }
+
+    @Test
+    void pickingItsOwnFolderOrAnEmptyOneFindsNothing(@TempDir Path home) throws Exception {
+        Path ours = Files.createDirectories(home.resolve("data/presets"));
+        Files.writeString(ours.resolve("casa.json"), "{}");
+        assertEquals(java.util.List.of(), GPresetsImport.inPicked(ours, ours));
+        assertEquals(java.util.List.of(), GPresetsImport.inPicked(Files.createDirectories(home.resolve("vazia")), ours));
+    }
+
     @Test
     void copiesNewPresetsAndKeepsOnesWeAlreadyHave() throws Exception {
         Path from = theirs(), to = ours();

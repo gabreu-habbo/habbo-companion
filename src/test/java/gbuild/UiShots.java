@@ -70,6 +70,17 @@ public class UiShots {
                 String[][] samples = {{"aviso-prompt", "Clique nos mobis no quarto."}, {"aviso-ok", "Alocado: 6 mobi(s)."},
                         {"aviso-warn", "Escolha os mobis primeiro."}, {"aviso-error", "Não deu para importar: sem acesso."},
                         {"aviso-info", "Seleção mantida depois de Alocar."}};
+                for (GBuild.Screen sc : new GBuild.Screen[]{GBuild.Screen.VISUAL, GBuild.Screen.MOVER, GBuild.Screen.PAREDE}) {
+                    show.invoke(ui, sc);
+                    smallShot(st, out, "pequena-" + sc.name().toLowerCase(), 400, 520);
+                }
+                ((javafx.scene.control.ToggleButton) get(ui, "gear")).fire();
+                smallShot(st, out, "pequena-config", 400, 520);
+                ((javafx.scene.control.ToggleButton) get(ui, "gear")).fire();
+                smallShot(st, out, "pequena-estreita", 380, 520);
+                show.invoke(ui, GBuild.Screen.VISUAL);
+                smallShot(st, out, "pequena-estreita-personagem", 380, 520);
+                show.invoke(ui, GBuild.Screen.MOVER);
                 for (String[] n : samples) {
                     bar.say(n[1]);
                     javafx.scene.Node t = st.getScene().getRoot().lookup(".gb-toast");
@@ -184,6 +195,25 @@ public class UiShots {
         BufferedImage b = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         PixelReader r = img.getPixelReader();
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) b.setRGB(x, y, r.getArgb(x, y));
+        ImageIO.write(b, "png", new File(dir, name + ".png"));
+    }
+
+    /** The window as a small screen leaves it (a 1366x768 laptop at 125%): what does not fit must scroll. */
+    static void smallShot(Stage st, File dir, String name, double w, double h) throws Exception {
+        // an off-screen stage does not take a new size from Windows, so the layout is sized directly
+        Parent root = st.getScene().getRoot();
+        root.applyCss();
+        root.resize(w, h);
+        root.layout();
+        root.applyCss();
+        root.layout();
+        javafx.scene.SnapshotParameters p = new javafx.scene.SnapshotParameters();
+        p.setTransform(Transform.scale(2, 2));
+        WritableImage img = root.snapshot(p, null);
+        int iw = (int) img.getWidth(), ih = (int) img.getHeight();
+        BufferedImage b = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
+        PixelReader r = img.getPixelReader();
+        for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) b.setRGB(x, y, r.getArgb(x, y));
         ImageIO.write(b, "png", new File(dir, name + ".png"));
     }
 

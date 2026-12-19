@@ -42,6 +42,34 @@ public final class GPresetsImport {
                 for (Path b : children(a)) extensions.add(b.resolve("Extensions"));
             }
         }
+        return new ArrayList<>(presetsIn(extensions, own));
+    }
+
+    /**
+     * The preset folders in a folder the person picked: the folder itself when it holds preset files, a G-Presets or
+     * G-Build extension folder, an Extensions folder, or a G-Earth folder (up to two folders down). Never
+     * {@code ourPresets}.
+     */
+    public static List<Path> inPicked(Path picked, Path ourPresets) {
+        Path own = ourPresets.toAbsolutePath().normalize();
+        Path pick = picked.toAbsolutePath().normalize();
+        Set<Path> found = new LinkedHashSet<>();
+        for (Path c : List.of(pick, pick.resolve("presets"), pick.resolve("extension").resolve("presets"))) {
+            Path n = c.normalize();
+            if (hasPresets(n) && !n.equals(own)) found.add(n);
+        }
+        if (!found.isEmpty()) return new ArrayList<>(found);
+        Set<Path> extensions = new LinkedHashSet<>();
+        extensions.add(pick);
+        extensions.add(pick.resolve("Extensions"));
+        for (Path a : children(pick)) {
+            extensions.add(a.resolve("Extensions"));
+            for (Path b : children(a)) extensions.add(b.resolve("Extensions"));
+        }
+        return new ArrayList<>(presetsIn(extensions, own));
+    }
+
+    private static Set<Path> presetsIn(Set<Path> extensions, Path own) {
         Set<Path> found = new LinkedHashSet<>();
         for (Path ext : extensions) {
             for (Path d : children(ext)) {
@@ -51,7 +79,16 @@ public final class GPresetsImport {
                 if (Files.isDirectory(p) && !p.equals(own)) found.add(p);
             }
         }
-        return new ArrayList<>(found);
+        return found;
+    }
+
+    private static boolean hasPresets(Path dir) {
+        if (!Files.isDirectory(dir)) return false;
+        try (DirectoryStream<Path> s = Files.newDirectoryStream(dir, "*.json")) {
+            return s.iterator().hasNext();
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     private static String name(Path presets) {

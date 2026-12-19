@@ -309,6 +309,9 @@
 /* Personagem */
 .gb-root .gb-list, .gb-root .gb-list > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
 .gb-root .gb-list .scroll-bar:vertical { -fx-pref-width: 8; }
+.gb-root .gb-page > .scroll-bar:vertical { -fx-pref-width: 10; -fx-padding: 2; }
+.gb-root .gb-page > .scroll-bar:horizontal { -fx-pref-height: 10; -fx-padding: 2; }
+.gb-root .gb-page > .corner { -fx-background-color: transparent; }
 .gb-cover {
     -fx-background-color: radial-gradient(center 50% 100%, radius 85%, #262930 0%, #16171b 72%);
     -fx-background-radius: 12; -fx-border-color: #2a2d34; -fx-border-radius: 12;

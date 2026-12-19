@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.1",
+        Version = "1.0.2",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {

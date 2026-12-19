@@ -28,7 +28,9 @@ public final class PlacePlanner {
             Result r = checks.get(p.realId());
             if (r == null || r.check() != Check.BLOCKED) todo.add(p);
         }
-        todo.sort(Comparator.comparingDouble(GhostPiece::z).thenComparingInt(p -> p.x() + p.y()));
+        // one whole stack at a time, bottom first, so a wired stack is never left half built
+        todo.sort(Comparator.<GhostPiece>comparingInt(p -> p.x() + p.y()).thenComparingInt(GhostPiece::x)
+                .thenComparingInt(GhostPiece::y).thenComparingDouble(GhostPiece::z));
 
         List<PacketStep> steps = new ArrayList<>();
         Map<Integer, FloorFurni> targets = new LinkedHashMap<>();

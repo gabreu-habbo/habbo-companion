@@ -3,7 +3,7 @@
 #   2. G-Earth's engine (G-Earth.exe, libs) goes next to our jar; our classes come first on the classpath
 #   3. IExpress (part of Windows) wraps the zipped app and setup.ps1 into one installer .exe
 # Run build.ps1 first (out\classes must exist).
-param([string]$GEarth = "$env:USERPROFILE\Downloads\G-Earth-windows-x64", [string]$Version = "1.0.1")
+param([string]$GEarth = "$env:USERPROFILE\Downloads\G-Earth-windows-x64", [string]$Version = "1.0.2")
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 Set-Location $repo

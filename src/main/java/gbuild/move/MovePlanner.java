@@ -9,7 +9,7 @@ import java.util.*;
 
 /**
  * Turns one arrow press into the packets that move the selection. Pure: reads the room, sends nothing.
- * Floor furni move bottom-first so stacks keep their order; with a stack tile each furni keeps its exact height
+ * Floor furni move one stack at a time, bottom-first, so stacks keep their order; with a stack tile each furni keeps its exact height
  * (stack tile to the target, stack height = furni height, then the furni onto it).
  */
 public final class MovePlanner {
@@ -44,8 +44,10 @@ public final class MovePlanner {
             FloorFurni f = plannedFloor.containsKey(id) ? plannedFloor.get(id) : room.floor(id).orElse(null);
             if (f != null) floor.add(f);
         }
-        // front first (so nothing lands on a selected furni that has not left yet), then bottom first on one tile
+        // front first (so nothing lands on a selected furni that has not left yet), then one whole stack at a time
+        // (wired stacks are never left half moved), bottom first on one tile
         floor.sort(Comparator.<FloorFurni>comparingInt(f -> -(f.x() * d.dx + f.y() * d.dy))
+                .thenComparingInt(FloorFurni::x).thenComparingInt(FloorFurni::y)
                 .thenComparingDouble(FloorFurni::z));
 
         for (FloorFurni f : floor) {

@@ -170,4 +170,16 @@ class MovePlannerTest {
                 -1, false, false);
         assertEquals(List.of(3, 2, 1), p.steps().stream().map(st -> st.args().get(0)).toList());
     }
+
+    @Test
+    void stacksSideBySideMoveOneWholeStackThenTheNext() {
+        RoomModel m = room();
+        m.putFloor(new FloorFurni(1, 10, 1, 0, 0.0, 0));
+        m.putFloor(new FloorFurni(2, 10, 1, 1, 0.0, 0));
+        m.putFloor(new FloorFurni(3, 10, 1, 0, 1.0, 0));
+        m.putFloor(new FloorFurni(4, 10, 1, 1, 1.0, 0));
+        MovePlanner.Plan p = MovePlanner.plan(m, Map.of(), Map.of(), Set.of(1, 2, 3, 4), Set.of(), Direction.DOWN_RIGHT, 1,
+                -1, false, true);
+        assertEquals(List.of(1, 3, 2, 4), p.steps().stream().map(st -> st.args().get(0)).toList());
+    }
 }

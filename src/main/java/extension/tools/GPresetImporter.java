@@ -771,22 +771,33 @@ public class GPresetImporter {
         }
     }
 
+    /**
+     * The order furni are moved into place: one whole stack (square) at a time, bottom first, and in each stack the
+     * triggers last, so a wired stack only comes alive when it is complete and is never left half built.
+     */
+    static List<PresetFurni> stackByStack(List<PresetFurni> furni) {
+        List<PresetFurni> out = new ArrayList<>(furni);
+        out.sort(Comparator.<PresetFurni>comparingInt(f -> f.getLocation().getX() + f.getLocation().getY())
+                .thenComparingInt(f -> f.getLocation().getX())
+                .thenComparingInt(f -> f.getLocation().getY())
+                .thenComparing(f -> f.getClassName().startsWith("wf_trg_"))
+                .thenComparingDouble(f -> f.getLocation().getZ()));
+        return out;
+    }
+
     private void moveFurniture() {
         FurniDataTools furniData = extension.getFurniDataTools();
 
-        List<PresetFurni> moveList = new ArrayList<>();
+        List<PresetFurni> moveList;
 
         synchronized (lock) {
+            List<PresetFurni> toMove = new ArrayList<>();
             workingPresetConfig.getFurniture().forEach(p -> {
-                if (furniData.isStackable(p.getClassName()) && !p.getClassName().startsWith("wf_trg_") && realFurniIdMap.containsKey(p.getFurniId())) {
-                    moveList.add(p);
+                if (furniData.isStackable(p.getClassName()) && realFurniIdMap.containsKey(p.getFurniId())) {
+                    toMove.add(p);
                 }
             });
-            workingPresetConfig.getFurniture().forEach(p -> {
-                if (furniData.isStackable(p.getClassName()) && p.getClassName().startsWith("wf_trg_") && realFurniIdMap.containsKey(p.getFurniId())) {
-                    moveList.add(p);
-                }
-            });
+            moveList = stackByStack(toMove);
         }
 
         Map<Integer, PresetFurni> movesByRealId = new HashMap<>();

@@ -65,7 +65,7 @@ class PlacePlannerTest {
     }
 
     @Test
-    void bottomFirstThenBackToFront() {
+    void backToFrontOneStackAtATimeBottomFirst() {
         GhostBlock b = GhostBlock.of(List.of(
                 new FloorFurni(1, 5, 2, 2, 1.0, 0),
                 new FloorFurni(2, 5, 2, 2, 0.0, 0),
@@ -73,6 +73,19 @@ class PlacePlannerTest {
         MovePlanner.Plan p = PlacePlanner.plan(b, Map.of(1, OK, 2, OK, 3, OK), room(true), TILE);
         List<Object> furniOrder = p.steps().stream().filter(s -> s.name().equals("MoveObject"))
                 .map(s -> s.args().get(0)).filter(id -> !id.equals(TILE)).toList();
-        assertEquals(List.of(2, 3, 1), furniOrder);
+        assertEquals(List.of(3, 2, 1), furniOrder);
+    }
+
+    @Test
+    void placesOneWholeStackBeforeTheNext() {
+        GhostBlock b = GhostBlock.of(List.of(
+                new FloorFurni(1, 5, 0, 0, 0.0, 0), new FloorFurni(2, 5, 1, 0, 0.0, 0),
+                new FloorFurni(3, 5, 0, 0, 1.0, 0), new FloorFurni(4, 5, 1, 0, 1.0, 0),
+                new FloorFurni(5, 5, 0, 0, 2.0, 0)));
+        Map<Integer, Result> ok = Map.of(1, OK, 2, OK, 3, OK, 4, OK, 5, OK);
+        MovePlanner.Plan p = PlacePlanner.plan(b, ok, room(true), TILE);
+        List<Object> furni = p.steps().stream().filter(s -> s.name().equals("MoveObject"))
+                .map(s -> s.args().get(0)).filter(id -> !id.equals(TILE)).toList();
+        assertEquals(List.of(1, 3, 5, 2, 4), furni);
     }
 }

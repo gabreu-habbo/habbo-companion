@@ -1,0 +1,9 @@
+out/
+dist/
+target/
+*.class
+*.log
+logs/
+.superpowers/
+.impeccable/
+tools/junit-console.jar

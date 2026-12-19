@@ -1,0 +1,372 @@
+/*
+ * Habbo Companion: graphite ground, hairline lines, one yellow accent for what is active and for the main action.
+ * Spacing 4/8/12/16/20/24; controls 36 high, move keys 44, main button 44; radius 8.
+ * Icons are stroked SVG paths (.gb-ico) and take their color from the control they sit in.
+ */
+.gb-root {
+    -fx-background-color: #16171b;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+}
+.gb-root .label { -fx-text-fill: #eceef2; }
+.gb-root .tooltip {
+    -fx-font-size: 12px; -fx-background-color: #262930; -fx-text-fill: #eceef2;
+    -fx-background-radius: 6; -fx-padding: 5 8 5 8;
+}
+
+/* ---- icons ---- */
+.gb-root .gb-ico {
+    -fx-fill: transparent; -fx-stroke: #a0a5b0; -fx-stroke-width: 2.2;
+    -fx-stroke-line-cap: round; -fx-stroke-line-join: round;
+}
+
+/* ---- buttons ---- */
+.gb-root .button, .gb-root .toggle-button {
+    -fx-background-color: #262930; -fx-background-radius: 8;
+    -fx-border-color: #353841; -fx-border-radius: 8;
+    -fx-text-fill: #eceef2; -fx-font-weight: 600; -fx-padding: 0 12 0 12;
+    -fx-min-height: 36; -fx-pref-height: 36; -fx-cursor: hand; -fx-graphic-text-gap: 8;
+}
+/* G-Earth's theme puts an inner shadow and offset insets on pressed/selected buttons: none here */
+.gb-root .button, .gb-root .toggle-button, .gb-root .button:hover, .gb-root .toggle-button:hover,
+.gb-root .button:pressed, .gb-root .toggle-button:pressed, .gb-root .toggle-button:selected,
+.gb-root .button:focused, .gb-root .toggle-button:focused {
+    -fx-effect: null; -fx-background-insets: 0; -fx-font-size: 13px;
+}
+.gb-root .button .gb-ico, .gb-root .toggle-button .gb-ico { -fx-stroke: #eceef2; }
+.gb-root .button:hover, .gb-root .toggle-button:hover { -fx-background-color: #2d3038; -fx-border-color: #40434d; }
+.gb-root .button:pressed, .gb-root .toggle-button:pressed { -fx-background-color: #33363f; }
+.gb-root .button:focused, .gb-root .toggle-button:focused { -fx-border-color: #ffd23f; }
+.gb-root .button:disabled, .gb-root .toggle-button:disabled { -fx-opacity: 0.4; }
+.gb-root .toggle-button:selected { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; -fx-text-fill: #ffd23f; }
+.gb-root .toggle-button:selected .gb-ico { -fx-stroke: #ffd23f; }
+
+/* the main action: yellow, dark text */
+.gb-root .gb-primary {
+    -fx-background-color: #ffd23f; -fx-border-color: #ffd23f; -fx-text-fill: #16171b; -fx-font-weight: 700;
+    -fx-padding: 0 14 0 14;
+}
+.gb-root .gb-primary:hover { -fx-background-color: #ffdc66; -fx-border-color: #ffdc66; }
+.gb-root .gb-primary:pressed { -fx-background-color: #f0c22e; }
+.gb-root .gb-primary:focused { -fx-border-color: #fff1b8; }
+.gb-root .gb-primary .gb-ico { -fx-stroke: #16171b; }
+.gb-root .gb-primary:disabled { -fx-opacity: 1; -fx-background-color: #3a3523; -fx-border-color: #3a3523; -fx-text-fill: #8d8261; }
+.gb-root .gb-primary:disabled .gb-ico { -fx-stroke: #8d8261; }
+.gb-root .gb-main { -fx-min-height: 44; -fx-pref-height: 44; -fx-background-radius: 10; -fx-border-radius: 10; -fx-font-size: 14.5px; }
+.gb-root .gb-main, .gb-root .gb-main:hover, .gb-root .gb-main:pressed, .gb-root .gb-main:focused { -fx-font-size: 14.5px; }
+
+.gb-root .gb-quiet { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #a0a5b0; -fx-padding: 0 8 0 8; }
+.gb-root .gb-quiet .label { -fx-text-fill: #a0a5b0; -fx-font-weight: 600; }
+.gb-root .gb-quiet .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-root .gb-quiet:hover { -fx-background-color: #1e2026; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-quiet:hover .label { -fx-text-fill: #eceef2; }
+.gb-root .gb-quiet:hover .gb-ico { -fx-stroke: #eceef2; }
+.gb-root .gb-quiet:selected { -fx-background-color: #1e2026; -fx-border-color: transparent; -fx-text-fill: #ffd23f; }
+.gb-root .gb-quiet:selected .gb-ico { -fx-stroke: #ffd23f; }
+.gb-root .gb-count {
+    -fx-text-fill: #eceef2; -fx-font-size: 11px; -fx-background-color: #353841;
+    -fx-background-radius: 4; -fx-padding: 0 5 1 5;
+}
+
+.gb-root .gb-delete { -fx-background-color: #c2434f; -fx-border-color: #c2434f; -fx-text-fill: white; -fx-font-weight: 700; }
+.gb-root .gb-delete:hover { -fx-background-color: #d04c58; -fx-border-color: #d04c58; }
+.gb-root .gb-delete .gb-ico { -fx-stroke: white; }
+.gb-root .gb-delete.gb-armed { -fx-background-color: #e5484d; -fx-border-color: #ff8a8f; }
+.gb-root .gb-danger { -fx-background-color: #3a1d22; -fx-border-color: #6b2c35; -fx-text-fill: #ffd0d6; }
+.gb-root .gb-danger .gb-ico { -fx-stroke: #ffb3bd; }
+
+.gb-root .gb-icon-btn { -fx-padding: 0; -fx-min-width: 36; -fx-pref-width: 36; -fx-max-width: 36; }
+.gb-root .gb-icon-btn.gb-quiet { -fx-min-width: 32; -fx-pref-width: 32; -fx-max-width: 32; -fx-min-height: 32; -fx-pref-height: 32; }
+
+/* ---- profile header ---- */
+.gb-header { -fx-padding: 12 12 12 16; }
+.gb-head-ring { -fx-background-color: #262930; -fx-background-radius: 18; }
+.gb-root .gb-name { -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: #eceef2; }
+.gb-root .gb-room { -fx-font-size: 12px; -fx-text-fill: #a0a5b0; -fx-text-overrun: ellipsis; }
+.gb-dot { -fx-background-radius: 3; -fx-background-color: #4a4e58; }
+.gb-dot.on { -fx-background-color: #3ccf8e; }
+.gb-root .gb-header .gb-icon-btn { -fx-background-color: transparent; -fx-border-color: transparent; }
+.gb-root .gb-header .gb-icon-btn:hover { -fx-background-color: #1e2026; }
+.gb-root .gb-header .gb-icon-btn:selected { -fx-background-color: transparent; -fx-border-color: transparent; }
+.gb-root .gb-header .gb-icon-btn:selected .gb-ico { -fx-stroke: #ffd23f; }
+
+/* ---- navigation ---- */
+.gb-main-tabs { -fx-background-color: #121317; -fx-background-radius: 10; -fx-padding: 4; }
+.gb-root .gb-main-tab {
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-background-radius: 7; -fx-border-radius: 7;
+    -fx-text-fill: #a0a5b0; -fx-font-weight: 700; -fx-min-height: 32; -fx-pref-height: 32;
+}
+.gb-root .gb-main-tab, .gb-root .gb-main-tab:hover, .gb-root .gb-main-tab:selected, .gb-root .gb-main-tab:focused { -fx-font-size: 13.5px; }
+.gb-root .gb-main-tab .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-root .gb-main-tab:hover { -fx-background-color: #1a1b20; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-main-tab:selected { -fx-background-color: #ffd23f; -fx-border-color: transparent; -fx-text-fill: #16171b; }
+.gb-root .gb-main-tab:selected .gb-ico { -fx-stroke: #16171b; }
+
+.gb-sub-tabs { -fx-padding: 8 0 0 0; -fx-border-color: transparent transparent #2a2d34 transparent; }
+.gb-root .gb-sub-tab {
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-background-radius: 0; -fx-border-radius: 0;
+    -fx-border-width: 0 0 2 0; -fx-padding: 0 4 0 4; -fx-text-fill: #a0a5b0; -fx-graphic-text-gap: 6;
+    -fx-min-height: 40; -fx-pref-height: 40;
+}
+.gb-root .gb-sub-tab .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-root .gb-sub-tab:hover { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-sub-tab:selected { -fx-background-color: transparent; -fx-border-color: transparent transparent #ffd23f transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-sub-tab:selected .gb-ico { -fx-stroke: #eceef2; }
+
+.gb-settings-head { -fx-padding: 0 0 12 0; -fx-border-color: transparent transparent #2a2d34 transparent; }
+.gb-root .gb-screen-title { -fx-font-size: 16px; -fx-font-weight: 700; }
+
+/* ---- body and sections ---- */
+.gb-body { -fx-padding: 16; }
+.gb-card { -fx-padding: 0; }
+.gb-root .gb-card-title { -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #eceef2; }
+.gb-root .gb-muted { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }
+.gb-root .gb-faint { -fx-text-fill: #8b909b; -fx-font-size: 12px; }
+.gb-root .gb-setting-name { -fx-text-fill: #eceef2; }
+.gb-root .gb-chip {
+    -fx-text-fill: #ffd23f; -fx-font-size: 12px; -fx-font-weight: 700;
+    -fx-background-color: transparent; -fx-padding: 0;
+}
+.gb-box { -fx-border-color: #2a2d34; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 0 12 0 12; }
+.gb-panel { -fx-background-color: #1e2026; -fx-border-color: #2a2d34; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12; }
+.gb-vdivider { -fx-background-color: #2a2d34; -fx-min-width: 1; -fx-pref-width: 1; -fx-max-width: 1; }
+.gb-hline { -fx-background-color: #2a2d34; -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1; }
+.gb-ghost-line { -fx-padding: 4 0 0 0; }
+.gb-ghost-line .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-root .gb-ghost-text { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }
+
+/* segmented control (Mobis | Área | Quarto) */
+.gb-segmented { -fx-background-color: #101114; -fx-background-radius: 8; -fx-border-color: #2a2d34; -fx-border-radius: 8; -fx-padding: 3; }
+.gb-root .gb-seg {
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-background-radius: 6; -fx-border-radius: 6;
+    -fx-text-fill: #a0a5b0; -fx-padding: 0 8 0 8; -fx-min-height: 28; -fx-pref-height: 28; -fx-graphic-text-gap: 6;
+}
+.gb-root .gb-seg .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-root .gb-seg:hover { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-seg:selected { -fx-background-color: #262930; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-seg:selected .gb-ico { -fx-stroke: #eceef2; }
+.gb-root .gb-seg:focused { -fx-border-color: transparent; }
+/* blue dot beside a mode that is armed (clicks in the room pick furni); it blinks */
+.gb-armed-dot {
+    -fx-min-width: 8; -fx-min-height: 8; -fx-max-width: 8; -fx-max-height: 8;
+    -fx-background-color: #4ea8ff40, #4ea8ff; -fx-background-insets: -3, 0; -fx-background-radius: 7, 4;
+}
+
+/* count badge on the Tipos button */
+.gb-root .gb-badge {
+    -fx-background-color: #16171b, #ffd23f; -fx-background-insets: -2, 0; -fx-background-radius: 11, 9;
+    -fx-text-fill: #16171b; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 0 5 0 5;
+    -fx-min-width: 18; -fx-min-height: 18; -fx-max-height: 18; -fx-alignment: center;
+}
+
+/* arrow and height keys */
+.gb-root .gb-key { -fx-padding: 0; -fx-min-width: 44; -fx-pref-width: 44; -fx-max-width: 44; -fx-min-height: 44; -fx-pref-height: 44; }
+.gb-root .gb-key .gb-ico { -fx-stroke: #eceef2; }
+.gb-root .gb-step {
+    -fx-background-color: transparent; -fx-border-color: #40434d; -fx-border-style: segments(4, 3); -fx-border-width: 1.5;
+    -fx-text-fill: #ffd23f; -fx-font-weight: 700;
+}
+.gb-root .gb-step, .gb-root .gb-step:hover, .gb-root .gb-step:pressed, .gb-root .gb-step:focused { -fx-font-size: 15px; }
+.gb-root .gb-step:hover { -fx-background-color: #1e2026; -fx-border-color: #4d515c; }
+.gb-root .gb-step-field {
+    -fx-pref-width: 60; -fx-max-width: 60; -fx-min-height: 44; -fx-pref-height: 44; -fx-padding: 0;
+    -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #ffd23f;
+    -fx-font-size: 15px; -fx-font-weight: 700; -fx-alignment: center;
+}
+.gb-root .gb-step-field:focused { -fx-border-color: #ffd23f; }
+.gb-root .gb-pad-label { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; -fx-font-weight: 600; }
+
+/* ---- inputs ---- */
+.gb-root .text-field, .gb-root .text-area .content, .gb-root .combo-box, .gb-root .choice-box {
+    -fx-background-color: #101114; -fx-background-radius: 8; -fx-border-color: #2a2d34; -fx-border-radius: 8;
+}
+.gb-root .text-field { -fx-text-fill: #eceef2; -fx-prompt-text-fill: #8b909b; -fx-min-height: 36; -fx-pref-height: 36; -fx-padding: 0 12 0 12; }
+.gb-root .text-field:focused, .gb-root .combo-box:focused, .gb-root .choice-box:focused { -fx-border-color: #ffd23f; }
+.gb-root .text-area { -fx-background-color: transparent; -fx-text-fill: #c9ccd4; -fx-highlight-fill: #5a4d1c; }
+.gb-root .text-area .content { -fx-padding: 6 8 6 8; }
+.gb-root .text-area .scroll-pane, .gb-root .text-area .viewport { -fx-background-color: transparent; }
+.gb-root .gb-code { -fx-font-family: "Consolas"; -fx-font-size: 12px; -fx-pref-height: 84; }
+.gb-root .combo-box { -fx-min-height: 36; -fx-pref-height: 36; }
+.gb-root .combo-box .list-cell { -fx-text-fill: #eceef2; -fx-background-color: transparent; -fx-padding: 0 4 0 12; }
+.gb-root .combo-box .arrow, .gb-root .choice-box .arrow { -fx-background-color: #a0a5b0; }
+.gb-root .combo-box .arrow-button, .gb-root .choice-box .open-button { -fx-background-color: transparent; -fx-padding: 0 12 0 6; }
+.gb-root .choice-box { -fx-min-height: 36; -fx-pref-height: 36; -fx-padding: 0 0 0 4; }
+.gb-root .choice-box .label { -fx-text-fill: #eceef2; }
+.combo-box-popup .list-view {
+    -fx-background-color: #1e2026; -fx-border-color: #353841; -fx-background-radius: 8; -fx-border-radius: 8;
+}
+.combo-box-popup .list-cell { -fx-background-color: transparent; -fx-text-fill: #eceef2; -fx-padding: 7 12 7 12; }
+.combo-box-popup .list-cell:hover, .combo-box-popup .list-cell:selected { -fx-background-color: #262930; }
+.context-menu { -fx-background-color: #1e2026; -fx-border-color: #353841; }
+.context-menu .menu-item .label { -fx-text-fill: #eceef2; }
+.context-menu .menu-item:focused { -fx-background-color: #262930; }
+
+.gb-root .check-box { -fx-text-fill: #eceef2; }
+.gb-root .check-box .box {
+    -fx-background-color: #101114; -fx-border-color: #40434d; -fx-background-radius: 4; -fx-border-radius: 4; -fx-padding: 2;
+}
+.gb-root .check-box:selected .box { -fx-background-color: #ffd23f; -fx-border-color: #ffd23f; }
+.gb-root .check-box:selected .mark { -fx-background-color: #16171b; }
+
+/* on/off switch (ui.Switch) */
+.gb-root .gb-switch { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; -fx-min-height: 20; -fx-pref-height: 20; }
+.gb-root .gb-switch:hover, .gb-root .gb-switch:selected, .gb-root .gb-switch:pressed { -fx-background-color: transparent; -fx-border-color: transparent; }
+.gb-root .gb-switch:focused .gb-switch-track { -fx-border-color: #ffd23f; }
+.gb-switch-track {
+    -fx-min-width: 36; -fx-max-width: 36; -fx-min-height: 20; -fx-max-height: 20;
+    -fx-background-color: #353841; -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: transparent;
+}
+.gb-switch-knob { -fx-min-width: 14; -fx-max-width: 14; -fx-min-height: 14; -fx-max-height: 14; -fx-background-radius: 7; -fx-background-color: #a0a5b0; }
+.gb-switch:selected .gb-switch-track { -fx-background-color: #ffd23f; }
+.gb-switch:selected .gb-switch-knob { -fx-background-color: #16171b; }
+.gb-option { -fx-min-height: 36; }
+.gb-root .gb-option-name { -fx-text-fill: #eceef2; }
+.gb-root .gb-option-sub { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }
+.gb-root .gb-value-chip {
+    -fx-background-color: #101114; -fx-border-color: #353841; -fx-background-radius: 6; -fx-border-radius: 6;
+    -fx-min-height: 26; -fx-pref-height: 26; -fx-padding: 0 8 0 8; -fx-font-size: 12px;
+}
+.gb-root .gb-value-chip, .gb-root .gb-value-chip:hover, .gb-root .gb-value-chip:focused, .gb-root .gb-value-chip:pressed { -fx-font-size: 12px; }
+
+.gb-root .scroll-pane, .gb-root .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.gb-root .scroll-bar { -fx-background-color: transparent; }
+.gb-root .scroll-bar .thumb { -fx-background-color: #353841; -fx-background-radius: 4; }
+.gb-root .scroll-bar .increment-button, .gb-root .scroll-bar .decrement-button { -fx-padding: 0; }
+.gb-root .scroll-bar .increment-arrow, .gb-root .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+
+/* ---- bottom bar ---- */
+.gb-actionbar { -fx-padding: 12 16 12 12; -fx-background-color: #121317; -fx-border-color: #2a2d34 transparent transparent transparent; }
+.gb-root .gb-status { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; -fx-text-overrun: ellipsis; }
+.gb-root .gb-log { -fx-font-family: "Consolas"; -fx-font-size: 11.5px; -fx-pref-height: 150; }
+.gb-root .gb-reg-btn { -fx-background-color: transparent; -fx-border-color: transparent; }
+.gb-root .gb-reg-btn .gb-ico { -fx-stroke: #8b909b; }
+.gb-root .gb-reg-btn:hover { -fx-background-color: #1e2026; }
+.gb-root .gb-reg-btn:selected { -fx-background-color: #1e2026; -fx-border-color: transparent; }
+.gb-root .gb-reg-btn:selected .gb-ico { -fx-stroke: #ffd23f; }
+.gb-root .gb-undo-count { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; -fx-font-weight: 600; }
+
+/* ---- stack tile chooser (Configurações) ---- */
+.gb-root .gb-tile-btn { -fx-padding: 0 10 0 10; }
+.gb-root .gb-tile-btn .label { -fx-text-fill: #eceef2; -fx-font-weight: 600; }
+.gb-root .gb-tile-btn .gb-ico { -fx-stroke: #a0a5b0; }
+.gb-popup {
+    -fx-background-color: #1e2026; -fx-background-radius: 12; -fx-border-color: #353841; -fx-border-radius: 12;
+    -fx-padding: 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 18, 0, 0, 6);
+}
+.gb-root .gb-tile-option {
+    -fx-background-color: #16171b; -fx-border-color: #2a2d34; -fx-background-radius: 9; -fx-border-radius: 9;
+    -fx-padding: 4 2 6 2; -fx-min-height: 0; -fx-pref-height: -1; -fx-min-width: 76; -fx-pref-width: 76;
+}
+.gb-root .gb-tile-option:hover { -fx-background-color: #262930; -fx-border-color: #40434d; }
+.gb-root .gb-tile-option:selected { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; }
+.gb-root .gb-tile-name { -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: #eceef2; }
+.gb-root .gb-tile-count { -fx-font-size: 10.5px; -fx-text-fill: #a0a5b0; }
+.gb-root .gb-tile-count:none { -fx-text-fill: #8b909b; }
+
+/* ---- confirmation (Cortar o quarto) ---- */
+.gb-confirm { -fx-border-color: #6b2c35; -fx-background-color: #1c1417; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12; }
+
+/* ---- where furni come from (Configurações) ---- */
+.gb-root .gb-source {
+    -fx-background-color: #262930; -fx-border-color: #353841; -fx-background-radius: 8; -fx-border-radius: 8;
+    -fx-padding: 8 12 8 12; -fx-min-height: 56; -fx-pref-height: -1; -fx-alignment: center-left;
+}
+/* E/D: which wall a wall furni hangs on */
+.gb-root .gb-side { -fx-padding: 0; -fx-min-width: 36; -fx-pref-width: 36; -fx-max-width: 36; -fx-font-weight: 700; }
+.gb-root .gb-source:hover { -fx-background-color: #2d3038; -fx-border-color: #40434d; }
+.gb-root .gb-source:selected { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; -fx-text-fill: #eceef2; }
+.gb-root .gb-source:selected .gb-ico { -fx-stroke: #ffd23f; }
+.gb-root .gb-source-name { -fx-font-weight: 600; -fx-text-fill: #eceef2; }
+.gb-root .gb-source-hint { -fx-font-size: 11px; -fx-text-fill: #a0a5b0; -fx-font-weight: 400; }
+.gb-root .gb-source-plus { -fx-font-size: 11px; -fx-text-fill: #8b909b; }
+
+/* ---- Entrada (keyboard) ---- */
+.gb-root .gb-acc {
+    -fx-background-color: #1e2026; -fx-border-color: #2a2d34; -fx-background-radius: 10; -fx-border-radius: 10;
+    -fx-min-height: 48; -fx-pref-height: 48; -fx-padding: 0 12 0 12; -fx-alignment: center-left;
+}
+.gb-root .gb-acc:hover { -fx-background-color: #23252b; -fx-border-color: #353841; }
+.gb-root .gb-key-cap {
+    -fx-background-color: #101114; -fx-border-color: #353841; -fx-background-radius: 6; -fx-border-radius: 6;
+    -fx-min-width: 104; -fx-min-height: 30; -fx-pref-height: 30; -fx-font-size: 12px;
+}
+.gb-root .gb-key-cap, .gb-root .gb-key-cap:hover, .gb-root .gb-key-cap:focused, .gb-root .gb-key-cap:pressed { -fx-font-size: 12px; }
+.gb-root .gb-key-cap.gb-recording { -fx-border-color: #ffd23f; -fx-text-fill: #ffd23f; -fx-background-color: #ffd23f1a; }
+.gb-root .gb-key-changed { -fx-text-fill: #ffd23f; -fx-font-size: 11px; -fx-font-weight: 700; }
+.gb-key-row { -fx-min-height: 44; -fx-border-color: #2a2d34 transparent transparent transparent; }
+.gb-savebar { -fx-padding: 12 16 12 16; -fx-background-color: #121317; -fx-border-color: #2a2d34 transparent transparent transparent; }
+
+/* ---- deixar de fora (tipos) ---- */
+.gb-root .gb-types-btn:active { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; }
+.gb-root .gb-types-btn:active .gb-ico { -fx-stroke: #ffd23f; }
+.gb-types-scroll, .gb-types-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.gb-type-row { -fx-padding: 4 6 4 4; -fx-background-radius: 7; }
+.gb-type-row:hover { -fx-background-color: #262930; }
+.gb-type-out { -fx-background-color: #ffd23f1a; }
+.gb-root .gb-type-name { -fx-font-size: 12.5px; -fx-font-weight: 600; -fx-text-fill: #eceef2; -fx-text-overrun: ellipsis; }
+.gb-root .gb-mono { -fx-font-family: "Consolas"; -fx-font-size: 12.5px; }
+
+/* Personagem */
+.gb-root .gb-list, .gb-root .gb-list > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
+.gb-root .gb-list .scroll-bar:vertical { -fx-pref-width: 8; }
+.gb-cover {
+    -fx-background-color: radial-gradient(center 50% 100%, radius 85%, #262930 0%, #16171b 72%);
+    -fx-background-radius: 12; -fx-border-color: #2a2d34; -fx-border-radius: 12;
+}
+.gb-root .gb-trying {
+    -fx-background-color: #ffd23f; -fx-background-radius: 6; -fx-text-fill: #16171b;
+    -fx-font-size: 12px; -fx-font-weight: 700; -fx-padding: 3 8 3 8;
+}
+.gb-rows { -fx-border-color: #2a2d34; -fx-border-radius: 10; -fx-background-radius: 10; }
+.gb-row-item { -fx-min-height: 48; -fx-padding: 4 4 4 12; -fx-border-color: #2a2d34 transparent transparent transparent; }
+.gb-row-item.first { -fx-border-color: transparent; }
+.gb-root .gb-tile {
+    -fx-min-height: 56; -fx-pref-height: 56; -fx-content-display: top; -fx-graphic-text-gap: 4; -fx-font-size: 12px;
+}
+.gb-root .gb-tile, .gb-root .gb-tile:hover, .gb-root .gb-tile:pressed, .gb-root .gb-tile:focused, .gb-root .gb-tile:selected { -fx-font-size: 12px; }
+.gb-root .gb-tile .gb-ico { -fx-stroke: #a0a5b0; }
+
+/* maquete (preset preview) */
+.gb-preview { -fx-background-color: #101114; -fx-background-radius: 12; -fx-border-color: #2a2d34; -fx-border-radius: 12; }
+
+/* ---- notices: a full-width colored strip just above the bar (the space is kept free for it) ---- */
+.gb-toast {
+    -fx-background-color: #1d2636; -fx-border-color: #3c5a8a; -fx-border-width: 1.5;
+    -fx-background-radius: 10; -fx-border-radius: 10;
+    -fx-min-height: 40; -fx-pref-height: 40; -fx-max-height: 40; -fx-padding: 0 12 0 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 16, 0, 0, 4);
+}
+.gb-root .gb-toast-text { -fx-text-fill: #ffffff; -fx-font-size: 13px; -fx-font-family: "Segoe UI Semibold"; -fx-text-overrun: ellipsis; }
+.gb-toast-icon { -fx-min-width: 22; -fx-min-height: 22; -fx-max-width: 22; -fx-max-height: 22; -fx-background-radius: 11; -fx-background-color: #5aa7ff; }
+.gb-root .gb-toast-icon .gb-ico { -fx-stroke: #16171b; -fx-stroke-width: 3; }
+.gb-toast-ok { -fx-background-color: #15291f; -fx-border-color: #3ccf8e; }
+.gb-toast-ok .gb-toast-icon { -fx-background-color: #3ccf8e; }
+.gb-toast-warn { -fx-background-color: #2e2214; -fx-border-color: #f29b4e; }
+.gb-toast-warn .gb-toast-icon { -fx-background-color: #f29b4e; }
+.gb-toast-error { -fx-background-color: #2e1a1f; -fx-border-color: #ff6b7d; }
+.gb-toast-error .gb-toast-icon { -fx-background-color: #ff6b7d; }
+.gb-toast-prompt { -fx-background-color: #2e2914; -fx-border-color: #ffd23f; }
+.gb-toast-prompt .gb-toast-icon { -fx-background-color: #ffd23f; }
+.gb-root .gb-toast-link { -fx-text-fill: #ffd23f; -fx-font-size: 12px; -fx-font-weight: 600; -fx-cursor: hand; -fx-underline: false; }
+.gb-root .gb-toast-link:hover { -fx-underline: true; }
+
+/* Registro (opens from the bar) */
+.gb-root .gb-notice-dot { -fx-min-width: 7; -fx-min-height: 7; -fx-max-width: 7; -fx-max-height: 7; -fx-background-radius: 4; -fx-translate-x: -6; -fx-translate-y: 6; }
+.gb-root .gb-dot-error { -fx-background-color: #121317, #ff6b7d; -fx-background-insets: -2, 0; -fx-background-radius: 6, 4; }
+.gb-root .gb-dot-warn { -fx-background-color: #121317, #f2c14e; -fx-background-insets: -2, 0; -fx-background-radius: 6, 4; }
+.gb-root .gb-register { -fx-background-color: #121317; -fx-padding: 8 12 8 12; -fx-border-color: #2a2d34 transparent transparent transparent; }
+.gb-root .gb-reg-time { -fx-font-family: "Consolas"; -fx-font-size: 11.5px; -fx-text-fill: #8b909b; }
+.gb-root .gb-reg-text { -fx-font-size: 12px; -fx-text-fill: #c9ccd4; }
+.gb-root .gb-reg-mark { -fx-min-width: 3; -fx-max-width: 3; -fx-min-height: 14; -fx-background-radius: 2; -fx-background-color: #40434d; -fx-translate-y: 1; }
+.gb-root .gb-reg-error { -fx-background-color: #ff6b7d; }
+.gb-root .gb-reg-warn { -fx-background-color: #f2c14e; }
+.gb-root .gb-reg-ok { -fx-background-color: #3ccf8e; }
+.gb-root .gb-reg-prompt { -fx-background-color: #a89bff; }
+
+/* labels inside segmented buttons and the Tipos button follow their button */
+.gb-root .gb-seg .label { -fx-text-fill: #a0a5b0; -fx-font-weight: 600; }
+.gb-root .gb-seg:hover .label, .gb-root .gb-seg:selected .label { -fx-text-fill: #eceef2; }
+.gb-root .gb-types-btn { -fx-min-width: -1; -fx-pref-width: -1; -fx-max-width: -1; -fx-padding: 0 10 0 10; }
+.gb-root .gb-types-btn .label { -fx-text-fill: #eceef2; -fx-font-weight: 600; }
+.gb-root .gb-types-btn:active .label { -fx-text-fill: #ffd23f; }
+.gb-root .gb-section-meta { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }

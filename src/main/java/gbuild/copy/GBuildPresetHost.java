@@ -37,9 +37,17 @@ public final class GBuildPresetHost implements PresetHost {
     private final GPresetExporter exporter;
     private volatile FurniDataTools furniData;
     private volatile boolean incomplete;
+    private final java.util.function.IntFunction<java.util.Optional<HFloorItem>> known;
 
     /** Must be built in initExtension: the engine registers its packet listeners here. */
     public GBuildPresetHost(ExtensionBase ext, Consumer<String> log, Supplier<GhostController> ghost) {
+        this(ext, log, ghost, id -> java.util.Optional.empty());
+    }
+
+    /** @param known G-Build's own copy of the room's floor items, used when the engine missed one. */
+    public GBuildPresetHost(ExtensionBase ext, Consumer<String> log, Supplier<GhostController> ghost,
+                            java.util.function.IntFunction<java.util.Optional<HFloorItem>> known) {
+        this.known = known;
         this.ext = ext;
         this.log = log;
         this.ghost = ghost;
@@ -64,11 +72,38 @@ public final class GBuildPresetHost implements PresetHost {
     @Override public Inventory getInventory() { return inventory; }
     @Override public RoomPermissions getPermissions() { return permissions; }
 
+    /**
+     * The stack tile for the engine: the ghost's (from the engine's room data, else from G-Build's, which the engine
+     * can miss), else any the engine sees. Both keep their own copy of the room, so one alone saying "none" while a
+     * tile stands there must not stop an import.
+     */
+    static HFloorItem pickStackTile(int ghostId, java.util.function.IntFunction<HFloorItem> engine,
+                                    java.util.function.IntFunction<java.util.Optional<HFloorItem>> known,
+                                    Supplier<HFloorItem> anyInEngine) {
+        if (ghostId >= 0) {
+            HFloorItem f = engine.apply(ghostId);
+            if (f != null) return f;
+            f = known.apply(ghostId).orElse(null);
+            if (f != null) return f;
+        }
+        return anyInEngine.get();
+    }
+
     @Override public HFloorItem stackTile() {
         GhostController g = ghost.get();
-        if (g == null) return null;
-        int id = g.stackTile();
-        return id < 0 || !floor.inRoom() ? null : floor.furniFromId(id);
+        int id = g == null ? -1 : g.stackTile();
+        return pickStackTile(id, i -> floor.inRoom() ? floor.furniFromId(i) : null, known, this::anyEngineStackTile);
+    }
+
+    /** The smallest stack tile in the engine's room data that the engine may move, or null. */
+    private HFloorItem anyEngineStackTile() {
+        FurniDataTools f = furniData;
+        if (f == null || !f.isReady() || !floor.inRoom()) return null;
+        Set<Integer> skip = untouchable();
+        for (StackTileSetting s : StackTileSetting.values())
+            for (HFloorItem t : floor.getItemsFromType(f, s.getClassName()))
+                if (!skip.contains(t.getId())) return t;
+        return null;
     }
 
     @Override public StackTileSetting getStackTileSetting() {

@@ -34,11 +34,12 @@ public final class RoomPacketBinder {
         in(ext, "Objects", p -> {
             List<FloorFurni> all = new ArrayList<>();
             HFloorItem[] items = HFloorItem.parse(p);
-            cache.clear();
             for (HFloorItem f : items) all.add(toFloor(f));
-            m.putAllFloor(all);
+            // only the list right after the room loads is the whole room; later ones bring back a few furni
+            boolean whole = m.receiveFloor(all);
+            if (whole) cache.clear();
             for (HFloorItem f : items) { cache.put(f); m.putSizeZ(f.getId(), sizeZ(f)); }
-            log.accept(all.size() + " mobis de chão");
+            if (whole) log.accept(all.size() + " mobis de chão");
         });
         in(ext, "ObjectAdd", p -> {
             HFloorItem f = new HFloorItem(p);
@@ -66,8 +67,7 @@ public final class RoomPacketBinder {
                 WallFurni wf = toWall(w);
                 if (wf != null) all.add(wf);
             }
-            m.putAllWall(all);
-            log.accept(all.size() + " mobis de parede");
+            if (m.receiveWall(all)) log.accept(all.size() + " mobis de parede");
         });
         in(ext, "ItemAdd", p -> { WallFurni w = toWall(new HWallItem(p)); if (w != null) m.putWall(w); });
         in(ext, "ItemUpdate", p -> { WallFurni w = toWall(new HWallItem(p)); if (w != null) m.putWall(w); });

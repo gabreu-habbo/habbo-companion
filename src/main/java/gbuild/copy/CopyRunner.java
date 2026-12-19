@@ -48,7 +48,16 @@ public final class CopyRunner {
         this.room = room;
     }
 
+    private volatile java.util.function.Supplier<List<HiddenAreas.Area>> hiddenAreas = List::of;
+
     public boolean running() { return running.get(); }
+
+    /** The room's area hiders: furni are never dropped where one hides them. */
+    /** Each furni type's {width, length}, to know which squares room furni cover. */
+    public void setDims(java.util.function.IntFunction<int[]> d) { dims = d; }
+    private volatile java.util.function.IntFunction<int[]> dims = t -> new int[]{1, 1};
+
+    public void setHiddenAreas(java.util.function.Supplier<List<HiddenAreas.Area>> areas) { hiddenAreas = areas; }
 
     /** Runs on the copy thread after it ends (running() is already false). */
     public void setOnEnd(Runnable r) { onEnd = r; }
@@ -148,12 +157,17 @@ public final class CopyRunner {
                        Consumer<String> status) {
         CopyTransform.Result r = CopyTransform.apply(cfg, view.now(), view.start(), view.red());
         HPoint root = r.root();
-        Optional<int[]> reserved = FreeSpace.near(room, view.occupied(), root.getX(), root.getY());
-        if (reserved.isEmpty()) { status.accept(what + " não começou: sem quadrado livre perto do fantasma."); return; }
-        List<int[]> avoid = new ArrayList<>(view.occupied());
-        avoid.add(reserved.get());
-        Optional<int[]> spot = FreeSpace.near(room, avoid, root.getX(), root.getY());
-        if (spot.isEmpty()) { status.accept(what + " não começou: sem quadrado livre perto do fantasma."); return; }
+        if (stopped) { status.accept(what + (what.equals("Cópia") ? " parada" : " parado") + ": 0 mobis colocados."); return; }
+        // dropped in the room's free back corner (never on wireds, nor where the preset or copy goes); near the
+        // ghost only when the corner has no room
+        List<HiddenAreas.Area> hidden = hiddenAreas.get();
+        Optional<int[][]> spots = HiddenAreas.cornerSpots(room, view.occupied(), dims, hidden)
+                .or(() -> HiddenAreas.dropSpots(room, view.occupied(), root.getX(), root.getY(), hidden));
+        if (spots.isEmpty()) {
+            status.accept(what + " não começou: sem quadrado livre (fora de ocultador) perto do fantasma.");
+            return;
+        }
+        Optional<int[]> reserved = Optional.of(spots.get()[0]), spot = Optional.of(spots.get()[1]);
 
         PostConfig post = new PostConfig();
         post.setItemSource(source);

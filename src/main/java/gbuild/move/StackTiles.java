@@ -19,7 +19,24 @@ public final class StackTiles {
 
     private StackTiles() {}
 
-    public static boolean isStackTile(int typeId) { return SIZE.containsKey(typeId); }
+    private static volatile java.util.function.IntFunction<String> classOf = t -> null;
+    private static volatile java.util.function.IntFunction<int[]> dimsOf = t -> new int[]{1, 1};
+
+    /**
+     * The hotel's furnidata (type id → class name, and size): with it every stack tile counts, by its class name
+     * ("tile_stackmagic…", coloured ones too), not only the ids above. Null: only the ids above.
+     */
+    public static void setFurniData(java.util.function.IntFunction<String> classOf, java.util.function.IntFunction<int[]> dimsOf) {
+        StackTiles.classOf = classOf == null ? t -> null : classOf;
+        StackTiles.dimsOf = dimsOf == null ? t -> new int[]{1, 1} : dimsOf;
+    }
+
+    private static boolean namedTile(int typeId) {
+        String c = classOf.apply(typeId);
+        return c != null && c.toLowerCase(java.util.Locale.ROOT).startsWith("tile_stackmagic");
+    }
+
+    public static boolean isStackTile(int typeId) { return SIZE.containsKey(typeId) || namedTile(typeId); }
 
     /** {width along x, length along y} of a stack tile at rotation 0; {0,0} if the type is not one. */
     public static int[] dims(int typeId) {
@@ -30,7 +47,7 @@ public final class StackTiles {
             case 11854 -> new int[]{4, 4};
             case 11853 -> new int[]{6, 6};
             case 11855 -> new int[]{8, 8};
-            default -> new int[]{0, 0};
+            default -> namedTile(typeId) ? dimsOf.apply(typeId) : new int[]{0, 0};
         };
     }
 
@@ -51,6 +68,16 @@ public final class StackTiles {
         return best == null ? -1 : best.id();
     }
 
+    /**
+     * The rotation (0 or 2) that makes this stack tile cover a w x h piece from its root: 2 when only turned it covers
+     * it (the 1x2 tile under a piece running along y), else 0.
+     */
+    public static int turnToCover(int tileType, int w, int h) {
+        int[] d = dims(tileType);
+        boolean straight = d[0] >= w && d[1] >= h, turned = d[1] >= w && d[0] >= h;
+        return !straight && turned ? 2 : 0;
+    }
+
     private static int area(FloorFurni f) { int[] d = dims(f.typeId()); return d[0] * d[1]; }
 
     /** "1x1", "1x2", "2x2", "4x4", "6x6", "8x8"; "?" if the type is not a stack tile. */
@@ -62,12 +89,20 @@ public final class StackTiles {
             case 11854 -> "4x4";
             case 11853 -> "6x6";
             case 11855 -> "8x8";
-            default -> "?";
+            default -> {
+                if (!namedTile(typeId)) yield "?";
+                int[] d = dims(typeId);
+                yield Math.min(d[0], d[1]) + "x" + Math.max(d[0], d[1]);
+            }
         };
     }
 
     /** Side of the stack tile in tiles (largest side), 0 if the type is not a stack tile. */
-    public static int size(int typeId) { return SIZE.getOrDefault(typeId, 0); }
+    public static int size(int typeId) {
+        if (SIZE.containsKey(typeId)) return SIZE.get(typeId);
+        int[] d = dims(typeId);
+        return Math.max(d[0], d[1]);
+    }
 
     /** The smallest stack tile whose side is at least {@code minSize}; if none is that big, the biggest one; -1 if none. */
     public static int find(RoomModel room, int minSize) {

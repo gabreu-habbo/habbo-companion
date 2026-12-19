@@ -88,6 +88,16 @@ public final class FurniVisuals {
 
     public Image icon(String cls) { return icons.get(cls); }
 
+    /** Whether every one of these was already asked for and its file could not be read (it never will be). */
+    public boolean failed(Collection<String> classes) {
+        for (String c : classes) {
+            if (revisionOf.applyAsInt(c) < 0) continue;     // no folder known: it cannot be fetched at all
+            String asset = assetName(c);
+            if (!asked.contains(c) || !dirs.containsKey(asset) || looks.containsKey(asset)) return false;
+        }
+        return true;
+    }
+
     /** One picture to draw: where its top-left goes from the furni's anchor (size-64 pixels), how opaque, ADD ink. */
     public record Drawn(Image image, double dx, double dy, double alpha, boolean add) {}
 

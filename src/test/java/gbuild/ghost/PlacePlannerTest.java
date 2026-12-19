@@ -88,4 +88,20 @@ class PlacePlannerTest {
                 .map(s -> s.args().get(0)).filter(id -> !id.equals(TILE)).toList();
         assertEquals(List.of(1, 3, 5, 2, 4), furni);
     }
+
+    @Test
+    void theOneByTwoTileTurnsToLieUnderAPieceThatRunsAlongY() {
+        RoomModel m = new RoomModel();
+        m.setFloorPlan("0000\r0000\r0000\r0000\r");
+        m.putFloor(new FloorFurni(TILE, 4930, 0, 3, 0, 0));               // the 1x2 tile, 2 along x at rotation 0
+        // a 2x1 furni facing 2 covers 1 along x and 2 along y: the tile must turn (rotation 2) to cover both squares
+        GhostBlock b = GhostBlock.of(List.of(new FloorFurni(1, 77, 2, 1, 0.0, 2))).raise(30);
+        java.util.function.IntFunction<int[]> dims = t -> t == 77 ? new int[]{2, 1} : new int[]{1, 1};
+        MovePlanner.Plan p = PlacePlanner.plan(b, Map.of(1, OK), m, TILE, dims);
+        assertEquals(new PacketStep("MoveObject", List.of(TILE, 2, 1, 2)), p.steps().get(0));
+        // facing 0 it runs along x: no turn
+        GhostBlock flat = GhostBlock.of(List.of(new FloorFurni(1, 77, 2, 1, 0.0, 0))).raise(30);
+        assertEquals(new PacketStep("MoveObject", List.of(TILE, 2, 1, 0)),
+                PlacePlanner.plan(flat, Map.of(1, OK), m, TILE, dims).steps().get(0));
+    }
 }

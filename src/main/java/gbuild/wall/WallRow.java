@@ -37,6 +37,17 @@ public final class WallRow {
         return out;
     }
 
+    /**
+     * A picture's left and right edge from its anchor, from its layers ({dx, width} each, size-64 pixels); null when
+     * there are none (not loaded yet).
+     */
+    public static int[] edges(List<double[]> parts) {
+        if (parts == null || parts.isEmpty()) return null;
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (double[] p : parts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0] + p[1]); }
+        return new int[]{(int) Math.floor(lo), (int) Math.ceil(hi)};
+    }
+
     static int screenX(WallLocation l) { return (l.x() - l.y()) * 32 + l.ox(); }
 
     /** {@code base} moved {@code d} pixels to the right along its wall. */

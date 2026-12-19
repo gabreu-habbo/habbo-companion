@@ -56,4 +56,21 @@ class WallRowTest {
         assertTrue(WallRow.line(List.of(), 2).isEmpty());
         assertEquals(1, WallRow.line(List.of(item(1, ":w=3,8 l=0,-50 l", 0, 10)), 2).size());
     }
+
+    @Test
+    void edgesComeFromTheWidestExtentOfThePicturesLayers() {
+        // a window: frame from -2 to 36 px, glass layer inside it
+        assertArrayEquals(new int[]{-2, 36}, WallRow.edges(List.of(new double[]{-2, 38}, new double[]{1.5, 30})));
+        assertArrayEquals(new int[]{-3, 33}, WallRow.edges(List.of(new double[]{-2.5, 35.2})));
+        assertNull(WallRow.edges(List.of()));
+        assertNull(WallRow.edges(null));
+    }
+
+    @Test
+    void wideWindowsDoNotOverlapWhenTheirRealWidthIsKnown() {
+        // two 38 px windows on the right wall: the second starts 2 px after the first one ends
+        Map<Integer, WallLocation> out = WallRow.line(List.of(item(1, ":w=3,1 l=0,40 r", -2, 36),
+                item(2, ":w=3,1 l=10,45 r", -2, 36)), 2);
+        assertEquals(WallRow.screenX(out.get(1)) + 36 + 2 + 2, WallRow.screenX(out.get(2)));
+    }
 }

@@ -309,14 +309,15 @@ class GhostControllerTest {
     }
 
     @Test
-    void aSelectedStackTileIsNeverTheAutomaticTile() {
+    void inCopiarASelectedStackTileIsCopiedAndNeverTheAutomaticTile() {
+        ghost.setMode(GhostMode.COPY);
         ghost.setSizes(t -> t == 4931 ? new int[]{2, 2} : new int[]{1, 2});
         room.putFloor(new FloorFurni(102, 4931, 2, 1, 0, 0));
         put(102, 2, 1, 0.0);
         room.putFloor(new FloorFurni(102, 4931, 2, 1, 0, 0));
         selection.set(Set.of(1, 2, 102), Set.of());
         ghost.confirm();
-        assertTrue(ghost.block().byRealId(102).isPresent(), "the selected tile moves with the block");
+        assertTrue(ghost.block().byRealId(102).isPresent(), "the selected tile is copied with the block");
         assertNotEquals(102, ghost.stackTile());
     }
 
@@ -481,5 +482,14 @@ class GhostControllerTest {
         ghost.cancel();
         ghost.confirm();
         assertEquals(GhostController.View.BOTH, ghost.view(), "a new ghost starts showing both");
+    }
+
+    @Test
+    void inMoverStackTilesStayOutOfTheGhostEvenWhenSelected() {
+        selection.set(Set.of(1, 2, TILE), Set.of());               // an area that took the tile too
+        assertNull(ghost.confirm());
+        assertEquals("2 peças: 2 cinza, 0 azul, 0 vermelho", ghost.summary());
+        assertTrue(log.stream().anyMatch(l -> l.contains("lajota")), log.toString());
+        assertEquals(TILE, ghost.stackTile(), "the selected tile is still the helper");
     }
 }

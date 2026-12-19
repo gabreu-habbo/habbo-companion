@@ -76,7 +76,7 @@ public class GPresetImporter {
 
     // expect furni drops on location described by key(string) -> "x|y|typeId"
     private Map<String, LinkedList<Integer>> expectFurniDrops = null;
-    private BuildingImportState state = BuildingImportState.NONE;
+    private volatile BuildingImportState state = BuildingImportState.NONE; // Parar is read by the import thread
 
 
     private volatile int mainStackTile = -1;
@@ -335,6 +335,15 @@ public class GPresetImporter {
             }
         });
 
+        // the main tile may be missing from the engine's room data (the host found it elsewhere): move with it too
+        HFloorItem main = extension.stackTile();
+        if (main != null && allAvailableStackTiles.stream().noneMatch(t -> t.getFurniId() == main.getId())) {
+            StackTileSetting s = StackTileSetting.fromClassName(furniData.getFloorItemName(main.getTypeId()));
+            if (s != null) allAvailableStackTiles.removeIf(t -> t.getDimension() == s.getDimension());
+            allAvailableStackTiles.add(new StackTileInfo(main.getId(), main.getTile(), main.getFacing().ordinal(),
+                    s == null ? 1 : s.getDimension()));
+        }
+
         if (!allAvailableStackTiles.isEmpty()) {
             extension.getLogger().log(String.format("Detected %d available types of stacktiles", allAvailableStackTiles.size()), "green");
         }
@@ -585,9 +594,34 @@ public class GPresetImporter {
         }
     }
 
+    /** Squares a furni covers ({w, h}), with its rotation: furnidata's x and y swap when it faces 2 or 6. */
+    static int[] footprint(FurniDataTools furniData, String className, int rotation) {
+        furnidata.details.FloorItemDetails d = furniData == null ? null : furniData.getFloorItemDetails(className);
+        int w = d == null ? 1 : Math.max(1, d.xDim), h = d == null ? 1 : Math.max(1, d.yDim);
+        int r = Math.floorMod(rotation, 8);
+        return r == 2 || r == 6 ? new int[]{h, w} : new int[]{w, h};
+    }
+
+    /** {w, h} of the biggest stack tile in the room ({1, 2} for the 1x2 one). */
+    private int[] biggestStackTile() {
+        int best = 1;
+        boolean oneByTwo = false;
+        if (allAvailableStackTiles != null)
+            for (StackTileInfo t : allAvailableStackTiles) {
+                if (t.getDimension() == -1) oneByTwo = true;
+                else best = Math.max(best, t.getDimension());
+            }
+        return best == 1 && oneByTwo ? new int[]{1, 2} : new int[]{best, best};
+    }
+
     private void moveFurni(int furniId, int x, int y, int rot, boolean moveStackTile, double height) {
+        moveFurni(furniId, x, y, rot, moveStackTile, height, 1, 1);
+    }
+
+    /** {@code w} x {@code h}: the squares the furni covers, so the stack tile can lie under all of them. */
+    private void moveFurni(int furniId, int x, int y, int rot, boolean moveStackTile, double height, int w, int h) {
         if (moveStackTile) {
-            StackTileInfo stackInfo = StackTileUtils.findBestDropLocation(x, y, allAvailableStackTiles, extension.getFloorState(), reservedSpace);
+            StackTileInfo stackInfo = StackTileUtils.findBestDropLocation(x, y, w, h, allAvailableStackTiles, extension.getFloorState(), reservedSpace);
             if (stackInfo != null) {
                 moveFurni(stackInfo.getFurniId(), stackInfo.getLocation().getX(), stackInfo.getLocation().getY(),
                         stackInfo.getRotation(), false, -1);
@@ -765,7 +799,7 @@ public class GPresetImporter {
                 extension.getExporter().cacheWiredConfig(presetWiredBase);
             }
         }
-        else {
+        else if (state != BuildingImportState.NONE) {   // stopped: no retry
             detail("   ↳ o jogo não respondeu, tentando de novo");
             saveWired(presetWired, attempt + 1);
         }
@@ -785,6 +819,71 @@ public class GPresetImporter {
         return out;
     }
 
+    /**
+     * {@link #stackByStack}, except that a furni wider than the stack tile goes before anything at its height or
+     * higher on its other squares: those squares are not under the tile, so whatever already stands there would lift
+     * it into the air. {@code dims} gives the squares a furni covers ({w, h}, rotation applied); {@code tile} is the
+     * biggest stack tile's {w, h}.
+     */
+    static List<PresetFurni> moveOrder(List<PresetFurni> furni, java.util.function.Function<PresetFurni, int[]> dims, int[] tile) {
+        List<PresetFurni> order = stackByStack(furni);
+        int n = order.size();
+        int[][] box = new int[n][];
+        for (int i = 0; i < n; i++) {
+            PresetFurni f = order.get(i);
+            int[] d = dims.apply(f);
+            box[i] = new int[]{f.getLocation().getX(), f.getLocation().getY(), Math.max(1, d[0]), Math.max(1, d[1])};
+        }
+        List<Set<Integer>> after = new ArrayList<>();     // after.get(i): furni that must go after i
+        for (int i = 0; i < n; i++) after.add(new HashSet<>());
+        for (int p = 0; p < n; p++) {
+            int w = box[p][2], h = box[p][3];
+            boolean coveredByTile = (tile[0] >= w && tile[1] >= h) || (tile[0] >= h && tile[1] >= w);
+            if (coveredByTile) continue;
+            double pz = order.get(p).getLocation().getZ();
+            for (int q = 0; q < n; q++) {
+                if (q == p || order.get(q).getLocation().getZ() < pz - 1e-6) continue;
+                if (touchesOffRoot(box[p], box[q])) after.get(p).add(q);
+            }
+        }
+        for (int p = 0; p < n; p++)                       // both ways: the bigger furni first, else the stack order
+            for (int q : new ArrayList<>(after.get(p)))
+                if (q > p && after.get(q).contains(p)) {
+                    boolean pFirst = box[p][2] * box[p][3] >= box[q][2] * box[q][3];
+                    if (pFirst) after.get(q).remove(p); else after.get(p).remove(q);
+                }
+
+        int[] waiting = new int[n];
+        for (int p = 0; p < n; p++) for (int q : after.get(p)) waiting[q]++;
+        PriorityQueue<Integer> ready = new PriorityQueue<>();
+        for (int i = 0; i < n; i++) if (waiting[i] == 0) ready.add(i);
+        boolean[] done = new boolean[n];
+        List<PresetFurni> out = new ArrayList<>(n);
+        while (out.size() < n) {
+            int next;
+            if (!ready.isEmpty()) next = ready.poll();
+            else {                                         // a loop: take the first left in stack order
+                next = 0;
+                while (done[next]) next++;
+            }
+            if (done[next]) continue;
+            done[next] = true;
+            out.add(order.get(next));
+            for (int q : after.get(next)) if (!done[q] && --waiting[q] == 0) ready.add(q);
+        }
+        return out;
+    }
+
+    /** Whether furni b covers any square of furni a other than a's own root square (x, y, w, h boxes). */
+    private static boolean touchesOffRoot(int[] a, int[] b) {
+        for (int x = a[0]; x < a[0] + a[2]; x++)
+            for (int y = a[1]; y < a[1] + a[3]; y++) {
+                if (x == a[0] && y == a[1]) continue;
+                if (x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]) return true;
+            }
+        return false;
+    }
+
     private void moveFurniture() {
         FurniDataTools furniData = extension.getFurniDataTools();
 
@@ -797,7 +896,7 @@ public class GPresetImporter {
                     toMove.add(p);
                 }
             });
-            moveList = stackByStack(toMove);
+            moveList = moveOrder(toMove, p -> footprint(furniData, p.getClassName(), p.getRotation()), biggestStackTile());
         }
 
         Map<Integer, PresetFurni> movesByRealId = new HashMap<>();
@@ -817,13 +916,15 @@ public class GPresetImporter {
                     moveFurni.getLocation().getX() + rootLocation.getX(), moveFurni.getLocation().getY() + rootLocation.getY(),
                     moveFurni.getLocation().getZ(), i, moveList.size()));
             progress("Movendo", i, moveList.size());
+            int[] size = footprint(furniData, moveFurni.getClassName(), moveFurni.getRotation());
             moveFurni(
                     realFurniId,
                     moveFurni.getLocation().getX() + rootLocation.getX(),
                     moveFurni.getLocation().getY() + rootLocation.getY(),
                     moveFurni.getRotation(),
                     true,
-                    moveFurni.getLocation().getZ()// + rootLocation.getZ()
+                    moveFurni.getLocation().getZ(),// + rootLocation.getZ()
+                    size[0], size[1]
             );
         }
 
@@ -846,6 +947,7 @@ public class GPresetImporter {
                 if (state != BuildingImportState.MOVE_FURNITURE) break;
 
                 PresetFurni p = movesByRealId.get(o.getId());
+                int[] size = footprint(furniData, p.getClassName(), p.getRotation());
 
                 moveFurni(
                         o.getId(),
@@ -853,7 +955,8 @@ public class GPresetImporter {
                         p.getLocation().getY() + rootLocation.getY(),
                         p.getRotation(),
                         true,
-                        p.getLocation().getZ()// + rootLocation.getZ()
+                        p.getLocation().getZ(),// + rootLocation.getZ()
+                        size[0], size[1]
                 );
             }
         }
@@ -1014,6 +1117,7 @@ public class GPresetImporter {
             }
 
             for (FurniMoveInfo furniMoveInfo : bindMoves) {
+                if (state != BuildingImportState.SETUP_WIRED) return;           // Parar: stop at the next step
                 double altitude = furniMoveInfo.getAltitude() == null ? -1 : ((double) furniMoveInfo.getAltitude()) / 100;
                 moveFurni(
                         furniMoveInfo.getFurniId(), furniMoveInfo.getX(), furniMoveInfo.getY(),
@@ -1021,6 +1125,7 @@ public class GPresetImporter {
                 );
             }
 
+            if (state != BuildingImportState.SETUP_WIRED) return;
             PresetFurni wiredFurni = furni.get(wiredBase.getWiredId());
             boolean holdsPlaceholderOrCapturer = Arrays.asList(
                     "wf_xtra_text_output_variable",

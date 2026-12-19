@@ -73,4 +73,14 @@ class InGameSelectorTest {
         assertEquals(InGameSelector.Target.FLOOR, InGameSelector.target(true, false, InGameSelector.Kinds.BOTH));
         assertEquals(InGameSelector.Target.MISSING, InGameSelector.target(false, false, InGameSelector.Kinds.BOTH));
     }
+
+    @Test
+    void aFloorClickIsNeverTakenForAWallItemWithTheSameNumber() {
+        java.util.function.IntPredicate wall = id -> id == 2147419724;
+        // floor furni the app does not know: same number as a wall item, but the click was on the floor
+        assertFalse(InGameSelector.isWall(false, false, 2147419724, wall));
+        assertTrue(InGameSelector.isWall(false, false, -2147419724, wall));   // ClickFurni: wall items are negative
+        assertTrue(InGameSelector.isWall(false, true, 2147419724, wall));     // a wall item packet
+        assertFalse(InGameSelector.isWall(true, true, 2147419724, wall));     // known floor furni
+    }
 }

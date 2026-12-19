@@ -36,6 +36,7 @@ public final class PresetsController {
     private volatile PresetConfig loaded;
     private volatile String loadedName;
     private volatile PresetConfig ghostCfg;
+    private volatile String ghostName;
 
     public PresetsController(GhostController ghost, RoomModel room, GBuildPresetHost host, CopyRunner runner, Consumer<String> log) {
         this.ghost = ghost;
@@ -85,6 +86,15 @@ public final class PresetsController {
     public String showAt(int x, int y) {
         PresetConfig cfg = loaded;
         if (cfg == null) return NOTHING_LOADED;
+        return show(cfg, loadedName, x, y);
+    }
+
+    /** Any preset (Preencher's copies) as the ghost with its corner on (x, y); Colocar places it as a preset. */
+    public String showConfig(PresetConfig cfg, String name, int x, int y) {
+        return show(cfg, name, x, y);
+    }
+
+    private String show(PresetConfig cfg, String name, int x, int y) {
         FurniDataTools f = host.getFurniDataTools();
         if (f == null || !f.isReady()) return "Ainda carregando os dados dos mobis.";
         if (!room.inRoom()) return "Entre num quarto primeiro.";
@@ -94,10 +104,11 @@ public final class PresetsController {
         String why = ghost.showPreset(g.pieces(), g.sources());
         if (why != null) return why;
         ghostCfg = g.cfg();
+        ghostName = name;
         java.util.List<String> unknown = g.skipped().stream().filter(c -> !out.test(c)).toList();
         if (!unknown.isEmpty()) log.accept("Fora do fantasma (o jogo não conhece): " + String.join(", ", unknown));
         if (left > 0) log.accept(left + (left == 1 ? " mobi ficou de fora" : " mobis ficaram de fora") + " (tipos excluídos).");
-        log.accept("Fantasma do preset " + loadedName + ": " + g.pieces().size() + " peças. Mova, gire e Coloque.");
+        log.accept("Fantasma do preset " + name + ": " + g.pieces().size() + " peças. Mova, gire e Coloque.");
         return null;
     }
 
@@ -112,7 +123,7 @@ public final class PresetsController {
     }
 
     public String place(ItemSource source, boolean incomplete, Consumer<String> status) {
-        return runner.startPreset(ghost, ghostCfg, loadedName, source, incomplete, status);
+        return runner.startPreset(ghost, ghostCfg, ghostName, source, incomplete, status);
     }
 
     /** Saves these floor furni as preset {@code name} (wireds read from the room; links outside are dropped). */

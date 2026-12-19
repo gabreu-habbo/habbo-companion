@@ -3,6 +3,7 @@ package gbuild.ghost;
 import gbuild.ghost.GhostValidator.Check;
 import gbuild.ghost.GhostValidator.Result;
 import gbuild.move.MovePlanner.PacketStep;
+import gbuild.move.StackTiles;
 import gbuild.move.MovePlanner.Plan;
 import gbuild.room.FloorFurni;
 import gbuild.room.RoomModel;
@@ -19,7 +20,14 @@ public final class PlacePlanner {
 
     private PlacePlanner() {}
 
+    /** Every piece taken as 1x1 (tests). */
     public static Plan plan(GhostBlock b, Map<Integer, Result> checks, RoomModel room, int stackTileId) {
+        return plan(b, checks, room, stackTileId, t -> new int[]{1, 1});
+    }
+
+    /** {@code dims}: each furni type's {width, length}, so the tile can lie under all of a piece. */
+    public static Plan plan(GhostBlock b, Map<Integer, Result> checks, RoomModel room, int stackTileId,
+                            java.util.function.IntFunction<int[]> dims) {
         Optional<FloorFurni> tile = stackTileId < 0 ? Optional.empty() : room.floor(stackTileId);
         if (tile.isEmpty()) return new Plan(List.of(), Map.of(), Map.of(), NO_TILE);
 
@@ -35,7 +43,10 @@ public final class PlacePlanner {
         List<PacketStep> steps = new ArrayList<>();
         Map<Integer, FloorFurni> targets = new LinkedHashMap<>();
         for (GhostPiece p : todo) {
-            steps.add(new PacketStep("MoveObject", List.of(stackTileId, p.x(), p.y(), 0)));
+            // the tile lies the way that covers every square of the piece (the 1x2 one turns for a piece along y)
+            Footprint fp = Footprint.of(p.x(), p.y(), p.dir(), dims.apply(p.typeId()));
+            steps.add(new PacketStep("MoveObject", List.of(stackTileId, p.x(), p.y(),
+                    StackTiles.turnToCover(tile.get().typeId(), fp.w(), fp.h()))));
             steps.add(new PacketStep("SetCustomStackingHeight", List.of(stackTileId, (int) Math.round(p.z() * 100))));
             steps.add(new PacketStep("MoveObject", List.of(p.realId(), p.x(), p.y(), p.dir())));
             targets.put(p.realId(), new FloorFurni(p.realId(), p.typeId(), p.x(), p.y(), p.z(), p.dir()));

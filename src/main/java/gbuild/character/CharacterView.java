@@ -92,7 +92,7 @@ public final class CharacterView {
         saveRow.setVisible(false);
         saveRow.setManaged(false);
         code.setPromptText("Colar código de look");
-        mottoField.setPromptText("Seu lema");
+        mottoField.setPromptText("Sua missão");
         mottoField.setTextFormatter(new TextFormatter<String>(c ->
                 c.getControlNewText().length() <= CharacterActions.MOTTO_MAX ? c : null));
         mottoField.textProperty().addListener((o, a, b) -> mottoCount.setText(b.length() + " / " + CharacterActions.MOTTO_MAX));
@@ -263,8 +263,8 @@ public final class CharacterView {
             b.setOnAction(e -> report(act.sign(n), null));
             signButtons[i] = b;
         }
-        Button saveMotto = iconOnly("check", "Salvar o lema");
-        saveMotto.setOnAction(e -> report(act.motto(mottoField.getText()), "Lema trocado."));
+        Button saveMotto = iconOnly("check", "Salvar a missão");
+        saveMotto.setOnAction(e -> report(act.motto(mottoField.getText()), "Missão trocada."));
         mottoField.setOnAction(e -> saveMotto.fire());
         if (mottoField.getText().isEmpty()) mottoField.setText(people.myMotto());
         mottoCount.setText(mottoField.getText().length() + " / " + CharacterActions.MOTTO_MAX);
@@ -274,7 +274,7 @@ public final class CharacterView {
                 section("Dança", hc, null, dances),
                 section("Gestos", null, null, gestures),
                 section("Placas", null, null, grid(signButtons, 9, 4, true)),
-                section("Lema", mottoCount, null, row(wide(mottoField), saveMotto))};
+                section("Missão", mottoCount, null, row(wide(mottoField), saveMotto))};
     }
 
     public Node[] room() {
@@ -328,7 +328,7 @@ public final class CharacterView {
         Look theirs = new Look(p.name(), p.gender(), p.figure());
         Label n = new Label(p.name());
         n.setStyle("-fx-font-weight: 600;");
-        Label m = new Label(p.motto() == null || p.motto().isEmpty() ? "sem lema" : p.motto());
+        Label m = new Label(p.motto() == null || p.motto().isEmpty() ? "sem missão" : p.motto());
         m.getStyleClass().add("gb-muted");
         VBox who = new VBox(1, n, m);
         Button tryBtn = quiet(iconOnly("eye", "Provar o look de " + p.name()));

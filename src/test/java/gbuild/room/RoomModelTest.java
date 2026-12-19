@@ -87,4 +87,31 @@ class RoomModelTest {
         m.reset();
         assertEquals(0, m.sizeZ(1), 1e-9);
     }
+
+    @Test
+    void aLaterPartialObjectsListAddsInsteadOfReplacingTheRoom() {
+        RoomModel m = new RoomModel();
+        m.setFloorPlan("000\r000\r");
+        assertTrue(m.receiveFloor(List.of(new FloorFurni(1, 5, 0, 0, 0, 0), new FloorFurni(2, 5, 1, 0, 0, 0))));
+        // an area hider or a wired shows one furni again: the game sends a list with only that one
+        assertFalse(m.receiveFloor(List.of(new FloorFurni(3, 5, 2, 1, 0, 0))));
+        assertEquals(3, m.floor().size());
+
+        m.setFloorPlan("000\r000\r");                           // the room loads again: its list is the whole room
+        assertTrue(m.receiveFloor(List.of(new FloorFurni(3, 5, 2, 1, 0, 0))));
+        assertEquals(List.of(3), m.floor().stream().map(FloorFurni::id).toList());
+    }
+
+    @Test
+    void wallItemsWorkTheSameWay() {
+        RoomModel m = new RoomModel();
+        m.setFloorPlan("000\r");
+        WallLocation l = WallLocation.tryParse(":w=1,2 l=3,4 l");
+        assertTrue(m.receiveWall(List.of(new WallFurni(1, 7, l))));
+        assertFalse(m.receiveWall(List.of(new WallFurni(2, 7, l))));
+        assertEquals(2, m.wall().size());
+        m.reset();
+        assertTrue(m.receiveWall(List.of(new WallFurni(2, 7, l))));
+        assertEquals(1, m.wall().size());
+    }
 }

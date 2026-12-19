@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.2",
+        Version = "1.0.3",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {
@@ -56,8 +56,10 @@ public class GBuild extends ExtensionForm {
     public BorderPane root;
 
     /** The screens: Personagem → Visual, Ações, No quarto, Extras; Build → Mover, Copiar, Parede, Apagar; Presets → Importar, Exportar. */
-    enum Screen { VISUAL, ACOES, QUARTO, EXTRAS, MOVER, COPIAR, PAREDE, APAGAR, IMPORTAR, EXPORTAR;
-        boolean build() { return this == MOVER || this == COPIAR || this == PAREDE || this == APAGAR; }
+    enum Screen { VISUAL, ACOES, QUARTO, EXTRAS, MOVER, COPIAR, PAREDE, PREENCHER, APAGAR, IMPORTAR, EXPORTAR;
+        boolean build() { return this == MOVER || this == COPIAR || this == PAREDE || this == PREENCHER || this == APAGAR; }
+        /** Screens whose ghost is a preset placed by the importer (Colocar, Parar). */
+        boolean placesPreset() { return this == IMPORTAR || this == PREENCHER; }
         boolean character() { return this == VISUAL || this == ACOES || this == QUARTO || this == EXTRAS; }
         String section() { return character() ? "charScreen" : build() ? "buildScreen" : "presetScreen"; }
     }
@@ -139,6 +141,11 @@ public class GBuild extends ExtensionForm {
     /** Parede: the one way to pick (wall furni), and Juntar (side by side on the wall). */
     private final ToggleButton pickWall = armSeg("Mobi de Parede", "wall", new ToggleGroup(), dotWall);
     private final Button wallJoin = withIcon(new Button("Juntar"), "row");
+    // Preencher: one floor furni from the room, repeated over an area
+    private final Button fillPick = withIcon(new Button("Escolher"), "pointer"), fillMark = withIcon(new Button("Marcar"), "area");
+    private final Label fillPieceInfo = new Label(), fillAreaInfo = new Label();
+    private volatile gbuild.room.FloorFurni fillPiece;
+    private volatile String fillCls;
     private final Label roomInfo = new Label("");
 
     // ---- adjusting ----
@@ -171,6 +178,9 @@ public class GBuild extends ExtensionForm {
 
     // ---- Importar ----
     private final ComboBox<String> presetList = new ComboBox<>();
+    private final TextField presetSearch = new TextField();
+    private java.util.List<String> allPresets = java.util.List.of();
+    private boolean filteringPresets;
     private final Button presetRefresh = iconButton("refresh", "Atualizar lista");
     private final PresetPreview preview = new PresetPreview(368, 150);
     private final Label presetInfo = new Label("");
@@ -284,6 +294,7 @@ public class GBuild extends ExtensionForm {
         setupShared();
         setupGhostScreens();
         setupImport();
+        setupFill();
         setupExport();
         setupSettings();
         setupKeys();
@@ -609,7 +620,8 @@ public class GBuild extends ExtensionForm {
 
     private void narrowTabs() {
         double inner = nav.getWidth() - nav.snappedLeftInset() - nav.snappedRightInset();
-        boolean narrow = nav.getWidth() > 0 && inner < NARROW_NAV;
+        int subs = nav.lookupAll(".gb-sub-tab").size();
+        boolean narrow = nav.getWidth() > 0 && inner < NARROW_NAV * Math.max(4, subs) / 4.0;  // five tabs need more room
         javafx.scene.control.ContentDisplay d = narrow ? javafx.scene.control.ContentDisplay.TEXT_ONLY
                 : javafx.scene.control.ContentDisplay.LEFT;
         for (ToggleButton t : new ToggleButton[]{tabChar, tabBuild, tabPresets}) t.setContentDisplay(d);
@@ -690,7 +702,8 @@ public class GBuild extends ExtensionForm {
                     subTab("No quarto", "users", Screen.QUARTO), subTab("Extras", "sparkle", Screen.EXTRAS)}
                     : current.build()
                     ? new Node[]{subTab("Mover", "move", Screen.MOVER), subTab("Copiar", "copy", Screen.COPIAR),
-                    subTab("Parede", "wall", Screen.PAREDE), subTab("Apagar", "trash", Screen.APAGAR)}
+                    subTab("Parede", "wall", Screen.PAREDE), subTab("Preencher", "lajota", Screen.PREENCHER),
+                    subTab("Apagar", "trash", Screen.APAGAR)}
                     : new Node[]{subTab("Importar", "download", Screen.IMPORTAR), subTab("Exportar", "upload", Screen.EXPORTAR)};
             GridPane sub = new GridPane();
             for (int i = 0; i < now.length; i++) {
@@ -710,6 +723,7 @@ public class GBuild extends ExtensionForm {
                 case PAREDE -> wallScreen();
                 case APAGAR -> new Node[]{selectionCard(false)};
                 case IMPORTAR -> importScreen();
+                case PREENCHER -> fillScreen();
                 case EXPORTAR -> exportScreen();
             });
             if (current.character()) charView.refresh();
@@ -819,7 +833,8 @@ public class GBuild extends ExtensionForm {
     private Node[] importScreen() {
         boolean ghostOn = ghost != null && ghost.active();
         presetList.setMaxWidth(Double.MAX_VALUE);
-        VBox presetSec = section("Preset", typesMenu.node(), row(wide(presetList), presetRefresh), preview, presetInfo);
+        VBox presetSec = section("Preset", typesMenu.node(), wide(presetSearch), row(wide(presetList), presetRefresh),
+                preview, presetInfo);
         VBox where = section("Onde colocar", null, wide(segmented(presetClick, presetFit)),
                 option("zap", "Colocar direto, sem fantasma", null, presetDirect));
         PresetConfig cfg = presets != null ? presets.loaded() : null;
@@ -831,6 +846,71 @@ public class GBuild extends ExtensionForm {
         java.util.List<Node> out = new java.util.ArrayList<>(java.util.List.of(presetSec, where));
         if (ghostOn) out.add(adjustCard(true));
         return out.toArray(Node[]::new);
+    }
+
+    private Node[] fillScreen() {
+        boolean ghostOn = ghost != null && ghost.active();
+        fillPieceInfo.setWrapText(true);
+        fillAreaInfo.setWrapText(true);
+        java.util.List<Node> out = new java.util.ArrayList<>(java.util.List.of(
+                section("Piso", null, row(wide(fillPieceInfo), fillPick)),
+                section("Área", null, row(wide(fillAreaInfo), fillMark))));
+        if (ghostOn) out.add(adjustCard(true));
+        return out.toArray(Node[]::new);
+    }
+
+    private void setupFill() {
+        fillPieceInfo.setText("Escolha um piso que já está no quarto.");
+        fillAreaInfo.setText("Depois marque a área: dois cantos no chão.");
+        fillPieceInfo.getStyleClass().add("gb-muted");
+        fillAreaInfo.getStyleClass().add("gb-muted");
+        fillPick.setTooltip(new Tooltip("Clique no piso, no quarto"));
+        fillMark.setTooltip(new Tooltip("Clique em dois cantos do chão"));
+        fillPick.setOnAction(e -> {
+            if (picker == null) { log("Conecte o G-Build ao jogo primeiro."); return; }
+            if (ghost != null && ghost.active()) ghost.cancel();
+            tilePick.cancel();
+            status("Clique no piso, no quarto.");
+            picker.pickNext(id -> room.floor(id).ifPresent(f -> {
+                FurniDataTools fd = presetHost == null ? null : presetHost.getFurniDataTools();
+                String cls = fd == null || !fd.isReady() ? null : fd.getFloorItemName(f.typeId());
+                if (cls == null) { status("Ainda carregando os dados dos mobis: tente de novo."); return; }
+                fillPiece = f;
+                fillCls = cls;
+                gbuild.ghost.Footprint fp = gbuild.ghost.Footprint.of(0, 0, f.rot(), sizes.dims(f.typeId()));
+                int[] d = {fp.w(), fp.h()};
+                Platform.runLater(() -> {
+                    fillPieceInfo.setText(nameOf(cls) + " (" + d[0] + "x" + d[1] + ")");
+                    status("Piso escolhido. Agora marque a área.");
+                    refresh();
+                });
+            }));
+        });
+        fillMark.setOnAction(e -> {
+            if (fillPiece == null) { status("Escolha o piso primeiro."); return; }
+            if (picker == null) { log("Conecte o G-Build ao jogo primeiro."); return; }
+            if (ghost != null && ghost.active()) ghost.cancel();
+            status("Clique no primeiro canto, no chão do quarto.");
+            awaitTile((x1, y1) -> {
+                status("Agora o outro canto.");
+                awaitTile((x2, y2) -> Platform.runLater(() -> showFill(x1, y1, x2, y2)));
+            });
+        });
+    }
+
+    /** The fill's ghost over the area between the two corners: the chosen floor, side by side, at its height. */
+    private void showFill(int x1, int y1, int x2, int y2) {
+        gbuild.room.FloorFurni f = fillPiece;
+        String cls = fillCls;
+        if (f == null || cls == null || presets == null) return;
+        fillAreaInfo.setText((Math.abs(x2 - x1) + 1) + " x " + (Math.abs(y2 - y1) + 1) + " quadrados");
+        java.util.List<int[]> roots = gbuild.fill.Fill.roots(room, f.typeId(), f.rot(), sizes.dims(f.typeId()), x1, y1, x2, y2);
+        if (roots.isEmpty()) { log("Nenhum lugar livre nessa área para esse piso."); render(); return; }
+        double z = Math.max(0, Math.round((f.z() - Math.max(0, room.floorLevel(f.x(), f.y()))) * 100) / 100.0);
+        int mx = roots.stream().mapToInt(t -> t[0]).min().orElse(0), my = roots.stream().mapToInt(t -> t[1]).min().orElse(0);
+        String why = presets.showConfig(gbuild.fill.Fill.preset(cls, f.rot(), z, roots), "Preencher " + nameOf(cls), mx, my);
+        if (why != null) log(why);
+        render();
     }
 
     private Node[] exportScreen() {
@@ -875,7 +955,7 @@ public class GBuild extends ExtensionForm {
             }
             case PAREDE -> out.add(undoBtn);
             case APAGAR, EXPORTAR -> out.add(mainBtn);
-            case IMPORTAR -> {
+            case IMPORTAR, PREENCHER -> {
                 if (ghostOn) out.addAll(java.util.List.of(undoBtn, ghostCancel));
                 out.addAll(java.util.List.of(stop, mainBtn));
             }
@@ -913,6 +993,11 @@ public class GBuild extends ExtensionForm {
                 if (n == 0) { text = "Escolha os mobis"; icon = "mobi"; enabled = false; }
                 else text = deleteArmed > 0 ? "Clique de novo: recolher " + n : "Recolher " + mobis(n);
             }
+            case PREENCHER -> {
+                if (editing) { text = "Colocar " + mobis(ghost.block().pieces().size()); run = () -> ghostDo(this::placePreset); enabled = !busy; }
+                else if (fillPiece == null) { text = "Escolha o piso"; icon = "mobi"; enabled = false; }
+                else { text = "Marque a área"; icon = "area"; enabled = false; }
+            }
             case IMPORTAR -> {
                 boolean loaded = presets != null && presets.loaded() != null;
                 if (editing) { text = "Colocar preset"; run = () -> ghostDo(this::placePreset); enabled = !busy; }
@@ -937,7 +1022,7 @@ public class GBuild extends ExtensionForm {
         mainBtn.setGraphic(Icons.of(icon, 18));
         mainBtn.setDisable(!enabled);
         mainRun = run;
-        boolean stops = busy && !settingsOpen && (current == Screen.MOVER || current == Screen.COPIAR || current == Screen.IMPORTAR);
+        boolean stops = busy && !settingsOpen && (current == Screen.MOVER || current == Screen.COPIAR || current.placesPreset());
         mainBtn.setVisible(!stops);
         mainBtn.setManaged(!stops);
         stop.setVisible(stops);
@@ -1090,7 +1175,9 @@ public class GBuild extends ExtensionForm {
         wallJoin.setOnAction(e -> {
             selectionOff();
             if (walls == null) { log("Conecte o G-Build ao jogo primeiro."); return; }
-            report(walls.lineUp(selection.wallIds(), id -> null, 2));
+            java.util.Map<Integer, int[]> edges = wallEdges(selection.wallIds());
+            if (edges == null) { log("Lendo o tamanho dos mobis de parede... clique em Juntar de novo em instantes."); return; }
+            report(walls.lineUp(selection.wallIds(), edges::get, 2));
             Platform.runLater(this::refresh);
         });
         (setting("pickBy", "MOBIS").equals("AREA") ? pickArea : pickMobis).setSelected(true);
@@ -1208,7 +1295,16 @@ public class GBuild extends ExtensionForm {
 
     private void setupImport() {
         presetList.setPromptText("Escolha um preset");
-        presetList.setOnAction(e -> loadPreset(presetList.getValue()));
+        presetList.setOnAction(e -> { if (!filteringPresets) loadPreset(presetList.getValue()); });
+        presetSearch.setPromptText("Pesquisar preset pelo nome");
+        presetSearch.textProperty().addListener((o, a, b) -> filterPresets());
+        presetSearch.setOnAction(e -> {                    // Enter: one left is chosen, else the list opens
+            if (presetList.getItems().size() == 1) {
+                presetList.setValue(presetList.getItems().get(0));
+                loadPreset(presetList.getValue());
+            } else if (!presetList.getItems().isEmpty()) presetList.show();
+        });
+        presetSearch.setOnKeyPressed(e -> { if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE && !presetSearch.getText().isEmpty()) { presetSearch.clear(); e.consume(); } });
         presetRefresh.setOnAction(e -> refreshPresetList());
         presetInfo.getStyleClass().add("gb-muted");
         presetClick.setTooltip(new Tooltip("Depois clique no chão do quarto"));
@@ -1374,7 +1470,7 @@ public class GBuild extends ExtensionForm {
         switch (current) {
             case MOVER -> ghostDo(() -> ghost.allocate());
             case COPIAR -> ghostDo(this::startCopy);
-            case IMPORTAR -> ghostDo(this::placePreset);
+            case IMPORTAR, PREENCHER -> ghostDo(this::placePreset);
             default -> { }
         }
     }
@@ -1419,8 +1515,10 @@ public class GBuild extends ExtensionForm {
         int savedTile = Integer.parseInt(setting("tile", "0"));
         if (savedTile >= 2 && savedTile < gbuild.ui.TileMenu.OPTIONS.size()) ghost.setTileType(gbuild.ui.TileMenu.OPTIONS.get(savedTile).typeId());
         ghost.setFollowFloor(Integer.parseInt(setting("steps", "0")) == 1);
-        presetHost = new gbuild.copy.GBuildPresetHost(this, this::log, () -> ghost);
+        presetHost = new gbuild.copy.GBuildPresetHost(this, this::log, () -> ghost, items::get);
         copyRunner = new gbuild.copy.CopyRunner(presetHost, presetHost.getExporter(), new GPresetImporter(presetHost), room);
+        copyRunner.setHiddenAreas(this::hiddenAreas);
+        copyRunner.setDims(t -> sizes.dims(t));
         copyRunner.setOnEnd(() -> Platform.runLater(() -> {
             if (keepSel.isSelected() && current == Screen.COPIAR && ghost != null && !ghost.active() && !selection.floorIds().isEmpty())
                 report(ghost.confirm());
@@ -1533,10 +1631,13 @@ public class GBuild extends ExtensionForm {
                 Platform.runLater(() -> loadPreset(presetList.getValue()));
             });
             sizes = FurniSizes.of(furniData);
+            StackTiles.setFurniData(t -> furniData.isReady() ? furniData.getFloorItemName(t) : null, t -> sizes.dims(t));
             visuals.setData(t -> furniData.isReady() ? furniData.getFloorItemName(t) : null, c -> {
                 if (!furniData.isReady()) return -1;
                 var d = furniData.getFloorItemDetails(c);
-                return d == null ? -1 : d.revision;
+                if (d != null) return d.revision;
+                var w = furniData.getWallItemDetails(c);        // wall furni: for Juntar's picture widths
+                return w == null ? -1 : w.revision;
             });
             ghost.setSizes(sizes);
             presetHost.setFurniData(furniData);
@@ -1553,6 +1654,10 @@ public class GBuild extends ExtensionForm {
             Platform.runLater(this::refresh);
             visuals.prefetchTypes(selection.floorIds().stream().map(room::floor)
                     .flatMap(java.util.Optional::stream).map(gbuild.room.FloorFurni::typeId).distinct().toList());
+            FurniDataTools fd = presetHost == null ? null : presetHost.getFurniDataTools();
+            if (fd != null && fd.isReady())                   // wall pictures, ready for Juntar
+                visuals.prefetch(selection.wallIds().stream().map(room::wall).flatMap(java.util.Optional::stream)
+                        .map(w -> fd.getWallItemName(w.typeId())).filter(java.util.Objects::nonNull).distinct().toList());
         });
         Platform.runLater(this::refreshPresetList);
         log("G-Build conectado. Entre num quarto.");
@@ -1720,7 +1825,7 @@ public class GBuild extends ExtensionForm {
         // a copy done with Manter seleção on keeps the furni chosen (the ghost comes back when the run ends)
         if (s.startsWith("Cópia pronta") || s.startsWith("Preset colocado"))
             Platform.runLater(() -> {
-                if (current == Screen.IMPORTAR || keepSel.isSelected()) ghost.cancel();
+                if (current.placesPreset() || keepSel.isSelected()) ghost.cancel();
                 else screen.clearSelection();
             });
         if (gbuild.ui.Notice.progress(s)) trace(s);      // each furni and phase: the log file only, no notice
@@ -1729,6 +1834,50 @@ public class GBuild extends ExtensionForm {
     }
 
     /** Opens a folder picker (already at the G-Presets folder when one is found) and copies the presets in it. */
+    /**
+     * Each wall furni's picture edges (left, right from its anchor) as the game draws it on its wall (left wall:
+     * direction 2, right wall: 4). Null while a picture is still being read: then its file is asked for.
+     */
+    private java.util.Map<Integer, int[]> wallEdges(java.util.Set<Integer> ids) {
+        FurniDataTools fd = presetHost == null ? null : presetHost.getFurniDataTools();
+        java.util.Map<Integer, int[]> out = new java.util.HashMap<>();
+        if (fd == null || !fd.isReady()) return out;
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (int id : ids) {
+            gbuild.room.WallFurni w = room.wall(id).orElse(null);
+            String cls = w == null ? null : fd.getWallItemName(w.typeId());
+            if (cls == null) continue;
+            java.util.List<FurniVisuals.Drawn> d = visuals.drawing(cls, w.loc().left() ? 2 : 4);
+            if (d == null) { missing.add(cls); continue; }
+            java.util.List<double[]> parts = new java.util.ArrayList<>();
+            for (FurniVisuals.Drawn p : d) parts.add(new double[]{p.dx(), p.image().getWidth()});
+            int[] e = gbuild.wall.WallRow.edges(parts);
+            if (e != null) out.put(id, e);
+        }
+        if (missing.isEmpty()) return out;
+        if (!visuals.failed(missing)) { visuals.prefetch(missing); return null; }
+        return out;                                        // files that cannot be read: 32 px is assumed for those
+    }
+
+    /** Area hiders in the room, read from the data the game sent for each one. */
+    private java.util.List<gbuild.copy.HiddenAreas.Area> hiddenAreas() {
+        FurniDataTools fd = presetHost == null ? null : presetHost.getFurniDataTools();
+        java.util.List<gbuild.copy.HiddenAreas.Area> out = new java.util.ArrayList<>();
+        if (fd == null || !fd.isReady()) return out;
+        for (gbuild.room.FloorFurni f : room.floor()) {
+            String cls = fd.getFloorItemName(f.typeId());
+            if (cls == null || !cls.startsWith(gbuild.copy.HiddenAreas.HIDER_CLASS)) continue;
+            items.get(f.id()).ifPresent(item -> {
+                if (item.getStuff() instanceof java.util.List<?> data) {
+                    java.util.List<Integer> ints = new java.util.ArrayList<>();
+                    for (Object o : data) if (o instanceof Integer i) ints.add(i);
+                    gbuild.copy.HiddenAreas.Area.of(ints).ifPresent(out::add);
+                }
+            });
+        }
+        return out;
+    }
+
     private void importFromGPresets() {
         java.nio.file.Path ours = java.nio.file.Path.of(PresetConfigUtils.presetPath());
         javafx.stage.DirectoryChooser chooser = new javafx.stage.DirectoryChooser();
@@ -1807,15 +1956,33 @@ public class GBuild extends ExtensionForm {
         String was = presetList.getValue();
         java.util.List<String> names = presets != null ? presets.list()
                 : PresetConfigUtils.listPresets().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
-        presetList.getItems().setAll(names);
+        allPresets = java.util.List.copyOf(names);
+        filterPresets();
         if (was != null && names.contains(was)) presetList.setValue(was);
         if (names.isEmpty()) preview.clear("Nenhum preset salvo");
+    }
+
+    /** Shows in the list only the presets whose name matches the search; the one chosen stays chosen. */
+    private void filterPresets() {
+        java.util.List<String> shown = gbuild.presets.PresetSearch.filter(allPresets, presetSearch.getText());
+        String was = presetList.getValue();
+        filteringPresets = true;
+        try {
+            presetList.getItems().setAll(shown);
+            if (was != null && allPresets.contains(was)) presetList.setValue(was);
+        } finally {
+            filteringPresets = false;
+        }
+        boolean searching = !presetSearch.getText().isBlank();
+        presetList.setPromptText(!searching ? "Escolha um preset"
+                : shown.isEmpty() ? "Nenhum preset com esse nome"
+                : shown.size() + " de " + allPresets.size() + " presets");
     }
 
     private void loadPreset(String name) {
         if (name == null) {
             shownPreset = null;
-            preview.clear(presetList.getItems().isEmpty() ? "Nenhum preset salvo" : "Escolha um preset");
+            preview.clear(allPresets.isEmpty() ? "Nenhum preset salvo" : "Escolha um preset");
             presetInfo.setText("");
             if (current == Screen.IMPORTAR) render(); else refresh();
             return;
@@ -1899,7 +2066,7 @@ public class GBuild extends ExtensionForm {
 
     private void onGhostChange() {
         boolean on = ghost.active();
-        if (current == Screen.IMPORTAR && on != importHadGhost) { importHadGhost = on; render(); }
+        if (current.placesPreset() && on != importHadGhost) { importHadGhost = on; render(); }
         else refresh();
     }
 
@@ -1923,7 +2090,7 @@ public class GBuild extends ExtensionForm {
         wallPosCopy.setDisable(selection.wallIds().isEmpty());
         wallPosPaste.setDisable(selection.wallIds().isEmpty());
         ghostCw.setDisable(!editing);
-        hideOriginals.setDisable(!editing || current == Screen.IMPORTAR);
+        hideOriginals.setDisable(!editing || current.placesPreset());
         hideOriginals.setSelected(editing && ghost.view() == GhostController.View.GHOST);
         wallJoin.setDisable(selection.wallIds().size() < 2);
         if (ghostLine != null) { ghostLine.setVisible(editing); ghostLine.setManaged(editing); }
@@ -1936,7 +2103,7 @@ public class GBuild extends ExtensionForm {
         String line = runLine;
         String brief = ghost == null ? "" : busy && line != null ? "Colocando…" : ghost.brief();
         ghostStatus.setText(!brief.isEmpty() ? brief
-                : current == Screen.IMPORTAR ? "Sem fantasma." : "Confirme a seleção para ver o fantasma.");
+                : current.placesPreset() ? "Sem fantasma." : "Confirme a seleção para ver o fantasma.");
         tileMenu.refresh();
         int f = selection.floorIds().size(), w = selection.wallIds().size();
         int n = current == Screen.PAREDE ? w : current == Screen.APAGAR ? f + w : f;

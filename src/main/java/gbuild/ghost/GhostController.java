@@ -188,15 +188,19 @@ public class GhostController {
             // only a tile the user chose stays out of the block; any other selected tile moves with it
             int tile = chosenTile >= 0 && room.floor(chosenTile).isPresent() ? chosenTile : -1;
             List<FloorFurni> furni = new ArrayList<>();
-            int missing = 0;
+            int missing = 0, tilesOut = 0;
             for (int id : selection.floorIds()) {
                 if (id == tile) continue;
                 Optional<FloorFurni> f = room.floor(id);
+                // Mover: stack tiles only help place the furni, so a tile picked with them (an area) stays put
+                if (mode == GhostMode.MOVE && f.isPresent() && StackTiles.isStackTile(f.get().typeId())) { tilesOut++; continue; }
                 if (f.isEmpty() || cache.get(id).isEmpty()) missing++;
                 else furni.add(f.get());
             }
             if (furni.isEmpty() && missing == 0) return "Selecione mobis de chão primeiro.";
             if (missing > 0) return "Recarregue o quarto: faltam dados de " + missing + " mobi(s).";
+            if (tilesOut > 0) log.accept(tilesOut + (tilesOut == 1 ? " lajota ficou" : " lajotas ficaram")
+                    + " de fora: no Mover elas só ajudam a posicionar os mobis.");
             show(GhostBlock.of(furni), null);
             log.accept("Fantasma: " + furni.size() + " peças. Mova, gire e use "
                     + (mode == GhostMode.COPY ? "Colocar cópia" : "Alocar") + " (ou Cancelar).");
@@ -527,7 +531,7 @@ public class GhostController {
             Map<Integer, Result> ok = new LinkedHashMap<>();
             Set<Integer> ids = new LinkedHashSet<>();
             for (FloorFurni f : still) { ok.put(f.id(), new Result(Check.OK, "")); ids.add(f.id()); }
-            MovePlanner.Plan plan = PlacePlanner.plan(b, ok, room, tileFor(b, ids));
+            MovePlanner.Plan plan = PlacePlanner.plan(b, ok, room, tileFor(b, ids), t -> sizes.dims(t));
             if (plan.problem() != null) { history.push(u); return plan.problem(); }
             placing = true;
             long gen = ++generation;
@@ -570,7 +574,7 @@ public class GhostController {
         synchronized (this) {
             if (block == null) return placing ? "Já está alocando." : "Nada para alocar.";
             if (mode == GhostMode.COPY) return COPY_MODE;
-            MovePlanner.Plan plan = PlacePlanner.plan(block, checks, room, stackTile());
+            MovePlanner.Plan plan = PlacePlanner.plan(block, checks, room, stackTile(), t -> sizes.dims(t));
             if (plan.problem() != null) return plan.problem();
             List<Integer> cut = PlacePlanner.cut(checks);
             Map<Integer, FloorFurni> targets = new LinkedHashMap<>(plan.floorTargets());

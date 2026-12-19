@@ -12,6 +12,7 @@ public class RoomModel {
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private char[][] plan = null;          // [x][y]
     private int[][] stack = null;          // [x][y], raw ushorts from HeightMap
+    private boolean wholeFloorNext = true, wholeWallNext = true; // the next furni lists are the whole room
 
     public void addListener(Runnable l) { listeners.add(l); }
 
@@ -20,6 +21,7 @@ public class RoomModel {
     public void reset() {
         synchronized (this) {
             floor.clear(); wall.clear(); sizeZ.clear(); plan = null; stack = null; door = null;
+            wholeFloorNext = true; wholeWallNext = true;
         }
         changed();
     }
@@ -65,7 +67,7 @@ public class RoomModel {
         for (int y = 0; y < rows.length; y++)
             for (int x = 0; x < w; x++)
                 p[x][y] = x < rows[y].length() ? rows[y].charAt(x) : 'x';
-        synchronized (this) { plan = p; }
+        synchronized (this) { plan = p; wholeFloorNext = true; wholeWallNext = true; }
         changed();
     }
 
@@ -113,6 +115,29 @@ public class RoomModel {
     public void putFloor(FloorFurni f) {
         synchronized (this) { floor.put(f.id(), f); }
         changed();
+    }
+
+    /**
+     * A list of floor furni from the game. The first one after the room (re)loads is the whole room and replaces what
+     * was known; later ones (an area hider or a wired showing furni again) only add or update. True when it replaced.
+     */
+    public boolean receiveFloor(Collection<FloorFurni> all) {
+        boolean whole;
+        synchronized (this) { whole = wholeFloorNext; wholeFloorNext = false; }
+        if (whole) { putAllFloor(all); return true; }
+        synchronized (this) { for (FloorFurni f : all) floor.put(f.id(), f); }
+        changed();
+        return false;
+    }
+
+    /** As {@link #receiveFloor}, for wall items. */
+    public boolean receiveWall(Collection<WallFurni> all) {
+        boolean whole;
+        synchronized (this) { whole = wholeWallNext; wholeWallNext = false; }
+        if (whole) { putAllWall(all); return true; }
+        synchronized (this) { for (WallFurni w : all) wall.put(w.id(), w); }
+        changed();
+        return false;
     }
 
     public void putAllFloor(Collection<FloorFurni> all) {

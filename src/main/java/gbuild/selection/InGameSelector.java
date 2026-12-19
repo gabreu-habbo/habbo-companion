@@ -112,6 +112,15 @@ public class InGameSelector {
         }
     }
 
+    /**
+     * Whether a click hit a wall item. Floor and wall items have their own numbers, so a floor click (a floor packet,
+     * positive id) is never a wall item, even when the app has not read that floor furni and a wall item shares its
+     * number. {@code wallPacket}: a wall item packet, or one that may carry either kind (PickupObject).
+     */
+    static boolean isWall(boolean floor, boolean wallPacket, int id, IntPredicate wallExists) {
+        return !floor && (wallPacket || id < 0) && wallExists.test(Math.abs(id));
+    }
+
     static boolean blocks(boolean selectionMode, int id, IntPredicate ownMove) {
         return selectionMode && !ownMove.test(Math.abs(id));
     }
@@ -126,7 +135,7 @@ public class InGameSelector {
         if (a == Action.PASS) return;
         // ClickFurni may carry wall items as negative ids
         boolean floor = !wallPacket && floorExists.test(id);
-        boolean wall = !floor && wallExists.test(Math.abs(id));
+        boolean wall = isWall(floor, wallPacket || name.equals("PickupObject"), id, wallExists);
         Target t = target(floor, wall, kinds);
         if (a != Action.PICK && !blocksClick(t)) {
             if (debounce.accept(id, now))

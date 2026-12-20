@@ -41,7 +41,7 @@ public class GateShots {
                 java.lang.reflect.Field f = Gate.class.getDeclaredField("entrance");
                 f.setAccessible(true);
                 javafx.animation.Animation a = (javafx.animation.Animation) f.get(g);
-                for (int ms : new int[]{350, 800, 1200, 1600}) {
+                for (int ms : new int[]{550, 1000, 1350, 1900, 2500}) {
                     a.pause();
                     a.jumpTo(Duration.millis(ms));
                     shot(scene, out, "gate-welcome-" + ms);

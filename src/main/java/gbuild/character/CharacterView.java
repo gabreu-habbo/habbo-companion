@@ -125,16 +125,25 @@ public final class CharacterView {
     // ------------------------------------------------------------------ the avatar on top
 
     private Node cover() {
+        Button copy = quiet(iconOnly("copy", "Copiar o código do look, para mandar a um amigo"));
+        copy.setOnAction(e -> {
+            Look l = shown != null ? shown : people.myLook();
+            if (!Look.validFigure(l.figure())) { say.accept("Ainda não sei o seu look: entre no Habbo."); return; }
+            ClipboardContent c = new ClipboardContent();
+            c.putString(l.gender() + ":" + l.figure());
+            Clipboard.getSystemClipboard().setContent(c);
+            say.accept("Código do look copiado.");
+        });
         Button left = quiet(iconOnly("ccw", "Girar"));
         Button right = quiet(iconOnly("cw", "Girar"));
         left.setOnAction(e -> turn(1));
         right.setOnAction(e -> turn(-1));
         Node placeholder = Icons.of("user", 48);
         placeholder.visibleProperty().bind(body.imageProperty().isNull());
-        StackPane stage = new StackPane(placeholder, body, mottoTop, new HBox(4, left, right), trying);
+        StackPane stage = new StackPane(placeholder, body, mottoTop, new HBox(2, copy, left, right), trying);
         stage.getStyleClass().add("gb-cover");
-        stage.setMinHeight(216);
-        stage.setPrefHeight(216);
+        stage.setMinHeight(196);
+        stage.setPrefHeight(196);
         StackPane.setAlignment(body, Pos.BOTTOM_CENTER);
         StackPane.setMargin(body, new javafx.geometry.Insets(0, 0, 16, 0));
         StackPane.setAlignment(mottoTop, Pos.TOP_LEFT);
@@ -206,15 +215,6 @@ public final class CharacterView {
             saveRow.setManaged(open);
             if (open) saveName.requestFocus();
         });
-        Button copy = iconOnly("copy", "Copiar o código do look mostrado, para mandar a um amigo");
-        copy.setOnAction(e -> {
-            Look l = shown != null ? shown : people.myLook();
-            if (!Look.validFigure(l.figure())) return;
-            ClipboardContent c = new ClipboardContent();
-            c.putString(l.gender() + ":" + l.figure());
-            Clipboard.getSystemClipboard().setContent(c);
-            say.accept("Código do look copiado.");
-        });
         Button use = withIcon(new Button("Provar"), "eye");
         use.setOnAction(e -> {
             Look l = parseCode(code.getText());
@@ -224,12 +224,12 @@ public final class CharacterView {
         });
         code.setOnAction(e -> use.fire());
         return new Node[]{cover(),
-                section("Looks salvos", lookCount, saveNow, saveRow, list(lookList)),
-                row(wide(code), use, copy)};
+                section("Looks salvos", lookCount, saveNow, saveRow, list(lookList), row(wide(code), use))};
     }
 
     public Node[] actions() {
-        Button stopDance = iconOnly("stop", "Parar de dançar");
+        Button stopDance = withIcon(new Button("Parar"), "stop");
+        stopDance.setTooltip(new Tooltip("Parar de dançar"));
         stopDance.setOnAction(e -> report(act.dance(0), "Parou de dançar."));
         GridPane dances = grid(new Node[]{
                 action("Normal", () -> act.dance(1), "Dançando."),
@@ -241,9 +241,11 @@ public final class CharacterView {
                 tile("Beijo", "heart", () -> act.expression(2)),
                 tile("Rir", "laugh", () -> act.expression(3)),
                 tile("Joinha", "thumb", () -> act.expression(7)),
-                tile("Dormir", "moon", () -> act.expression(5)),
-                tile("Sentar", "chair", () -> act.sit(true)),
-                tile("Levantar", "up", () -> act.sit(false))}, 4, 8, false);
+                tile("Dormir", "moon", () -> act.expression(5))}, 5, 6, true);
+        Button sit = withIcon(new Button("Sentar"), "chair");
+        sit.setOnAction(e -> report(act.sit(true), null));
+        Button stand = withIcon(new Button("Levantar"), "up");
+        stand.setOnAction(e -> report(act.sit(false), null));
         Node[] signButtons = new Node[18];
         String[] icons = {"heart", "skull", "excl", "ball", "smile"};
         String[] tips = {"Coração", "Caveira", "Exclamação", "Bola", "Sorriso", "Cartão vermelho", "Cartão amarelo"};
@@ -272,7 +274,7 @@ public final class CharacterView {
         hc.getStyleClass().add("gb-muted");
         return new Node[]{
                 section("Dança", hc, null, dances),
-                section("Gestos", null, null, gestures),
+                section("Gestos", null, null, gestures, row(wide(sit), wide(stand))),
                 section("Placas", null, null, grid(signButtons, 9, 4, true)),
                 section("Missão", mottoCount, null, row(wide(mottoField), saveMotto))};
     }
@@ -299,7 +301,7 @@ public final class CharacterView {
         List<Look> looks = book.all();
         lookCount.setText(String.valueOf(looks.size()));
         lookList.getChildren().clear();
-        if (looks.isEmpty()) lookList.getChildren().add(emptyRow("Nenhum look salvo ainda. Salve o seu acima."));
+        if (looks.isEmpty()) lookList.getChildren().add(emptyRow("Nenhum look salvo."));
         for (Look x : looks) lookList.getChildren().add(lookRow(x, lookList.getChildren().isEmpty()));
         List<People.Person> others = people.others();
         String sig = others + "|" + shownTitle;
@@ -307,7 +309,7 @@ public final class CharacterView {
             peopleShown = sig;
             peopleCount.setText(String.valueOf(others.size()));
             peopleList.getChildren().clear();
-            if (others.isEmpty()) peopleList.getChildren().add(emptyRow("Ninguém mais aqui. Entre num quarto com outras pessoas."));
+            if (others.isEmpty()) peopleList.getChildren().add(emptyRow("Ninguém mais no quarto."));
             for (People.Person p : others) peopleList.getChildren().add(personRow(p, peopleList.getChildren().isEmpty()));
         }
     }
@@ -399,16 +401,16 @@ public final class CharacterView {
         return b;
     }
 
-    /** Equal columns; the last column is a square key when {@code lastSquare} and the row has a stop key. */
+    /** Equal columns. */
     private static GridPane grid(Node[] n, int cols, double gap, boolean fill) {
         GridPane g = new GridPane();
         g.setHgap(gap);
         g.setVgap(gap);
-        boolean danceRow = cols == 5 && n.length == 5;
         for (int c = 0; c < cols; c++) {
             ColumnConstraints cc = new ColumnConstraints();
-            if (danceRow && c == 4) { cc.setMinWidth(36); cc.setPrefWidth(36); cc.setMaxWidth(36); }
-            else { cc.setHgrow(Priority.ALWAYS); cc.setFillWidth(true); cc.setMinWidth(0); }
+            cc.setHgrow(Priority.ALWAYS);
+            cc.setFillWidth(true);
+            cc.setMinWidth(0);
             g.getColumnConstraints().add(cc);
         }
         for (int i = 0; i < n.length; i++) {

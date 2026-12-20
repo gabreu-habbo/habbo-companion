@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.5",
+        Version = "1.0.6",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {
@@ -284,14 +284,10 @@ public class GBuild extends ExtensionForm {
             settingsOpen = gear.isSelected();
             if (!settingsOpen) { keyDraft = keyMap.copy(); recording = null; }
             render();
-            if (settingsOpen) gbuild.ui.Motion.spin(gear.getGraphic(), 90);
-            gbuild.ui.Motion.enter(content, settingsOpen ? 24 : -24, 0);
         });
         pin.setSelected(Boolean.parseBoolean(setting("pin", "false")));
         cropBtn.setOnAction(e -> askCrop());
-        pin.getGraphic().setRotate(pin.isSelected() ? 35 : 0);
         pin.setOnAction(e -> {
-            gbuild.ui.Motion.tilt(pin.getGraphic(), pin.isSelected() ? 35 : 0);
             saveSetting("pin", pin.isSelected());
             if (primaryStage != null) primaryStage.setAlwaysOnTop(pin.isSelected());
         });
@@ -730,7 +726,6 @@ public class GBuild extends ExtensionForm {
         settingsOpen = false;
         gear.setSelected(false);
         render();
-        if (was != s) gbuild.ui.Motion.enter(content, Integer.signum(s.ordinal() - was.ordinal()) * 24, 0);
         if (rearm && !(s == Screen.EXPORTAR && pickRoom.isSelected())) arm(true, false);
         if (was != s) page.setVvalue(0);                 // a new screen starts at its top
         narrowTabs();
@@ -807,7 +802,6 @@ public class GBuild extends ExtensionForm {
         keyDraft = keyMap.copy();
         recording = null;
         render();
-        gbuild.ui.Motion.enter(content, -24, 0);
     }
 
     /** As tall as the screen needs, but never past the screen: what does not fit scrolls. */
@@ -880,6 +874,8 @@ public class GBuild extends ExtensionForm {
         GridPane turn = new GridPane();
         turn.setHgap(4);
         turn.setVgap(4);
+        // the turn and mirror keys are as big as the arrows and the height keys beside them
+        for (Button b : new Button[]{ghostCcw, ghostCw, ghostMirrorX, ghostMirrorY}) if (!b.getStyleClass().contains("gb-key")) b.getStyleClass().add("gb-key");
         turn.addRow(0, ghostCcw, ghostCw);
         turn.addRow(1, ghostMirrorX, ghostMirrorY);
         HBox keys = new HBox(0, padWithName("Mover", pad), grow(), padWithName("Altura", heightPad), grow(), padWithName("Girar", turn));
@@ -1096,9 +1092,7 @@ public class GBuild extends ExtensionForm {
         }
         mainBtn.setText(text);
         mainBtn.setGraphic(Icons.of(icon, 18));
-        boolean ready = enabled && mainBtn.isDisabled() && actionBar.getChildren().contains(mainBtn);
         mainBtn.setDisable(!enabled);
-        if (ready) gbuild.ui.Motion.glow(mainBtn);
         mainRun = run;
         boolean stops = busy && !settingsOpen && (current == Screen.MOVER || current == Screen.COPIAR || current.placesPreset());
         mainBtn.setVisible(!stops);
@@ -1224,7 +1218,9 @@ public class GBuild extends ExtensionForm {
             if (list.getChildren().isEmpty()) r.setStyle("-fx-border-color: transparent;");
             list.getChildren().add(r);
         }
-        Button restore = gbuild.ui.Blocks.quiet(withIcon(new Button("Restaurar padrão"), "refresh"));
+        Button restore = gbuild.ui.Blocks.quiet(withIcon(new Button("Restaurar"), "refresh"));
+        restore.setTooltip(new Tooltip("Voltar todos os atalhos ao padrão"));
+        restore.setMinWidth(Region.USE_PREF_SIZE);
         restore.setOnAction(e -> { keyDraft.reset(); recording = null; render(); });
         VBox box = new VBox(list, row(muted("NumPad 1–9 movem o fantasma."), grow(), restore));
         box.getStyleClass().add("gb-box");
@@ -1593,8 +1589,7 @@ public class GBuild extends ExtensionForm {
         hider = new gbuild.selection.Hider(this::sendToClient);
         hider.addListener(() -> Platform.runLater(() -> {
             int n = hider.count();
-            if (n > 0 && !showHidden.isVisible()) { showHidden.setVisible(true); gbuild.ui.Motion.popIn(showHidden); }
-            else if (n == 0 && showHidden.isVisible()) gbuild.ui.Motion.popOut(showHidden, () -> showHidden.setVisible(hider.count() > 0));
+            showHidden.setVisible(n > 0);
             showHidden.setTooltip(new Tooltip(n == 1 ? "Mostrar o mobi escondido" : "Mostrar os " + n + " mobis escondidos"));
         }));
         ghost = new GhostController(room, items, selection, engine, this::sendToClient, this::log,
@@ -2088,7 +2083,6 @@ public class GBuild extends ExtensionForm {
         if (cfg == null) { preview.clear("Não consegui ler este preset"); presetInfo.setText(""); render(); return; }
         java.util.function.Predicate<String> known = presets != null ? presets::known : c -> true;
         preview.show(cfg, presets != null ? presets::dims : c -> new int[]{1, 1}, c -> known.test(c) && !typeFilter.excluded(c));
-        gbuild.ui.Motion.zoomIn(preview);
         visuals.prefetch(cfg.getFurniture().stream().map(f -> f.getClassName()).distinct().toList());
         long wireds = cfg.getFurniture().stream().filter(f -> f.getClassName().startsWith("wf_")).count();
         long unknown = cfg.getFurniture().stream().filter(f -> !known.test(f.getClassName())).count();
@@ -2203,16 +2197,14 @@ public class GBuild extends ExtensionForm {
         tileMenu.refresh();
         int f = selection.floorIds().size(), w = selection.wallIds().size();
         int n = current == Screen.PAREDE ? w : current == Screen.APAGAR ? f + w : f;
-        String was = selCount.getText();
         selCount.setText(String.valueOf(n));
-        if (n > 0 && was != null && !was.equals(selCount.getText())) gbuild.ui.Motion.pop(selCount);
         selCount.setVisible(n > 0);
         selCount.setManaged(n > 0);
         selCount.setTooltip(new Tooltip(current == Screen.PAREDE ? w + " de parede"
                 : f + " mobis" + (w > 0 && current != Screen.EXPORTAR ? " + " + w + " de parede" : "")));
         roomInfo.setText(f + " mobis · piso incluído");
         String roomName = roomNames.get(roomId);
-        gbuild.ui.Motion.fadeText(roomBadge, !room.inRoom() ? "Fora de um quarto" : (roomName != null ? roomName : "Quarto " + room.width() + "×" + room.height()));
+        roomBadge.setText(!room.inRoom() ? "Fora de um quarto" : (roomName != null ? roomName : "Quarto " + room.width() + "×" + room.height()));
         roomBadge.setTooltip(new Tooltip(room.inRoom() ? room.width() + "×" + room.height() + " · " + room.floor().size() + " mobis" : ""));
         roomDot.getStyleClass().setAll("gb-dot", room.inRoom() ? "on" : "off");
         if (current == Screen.EXPORTAR && !settingsOpen) updateExportPreview();

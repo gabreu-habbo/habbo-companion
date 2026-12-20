@@ -34,7 +34,7 @@ public final class NoticeBar {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final int KEEP = 400;
     /** Height the screens keep free at their bottom, so a pill covers nothing. */
-    public static final double STRIP = 44;
+    public static final double STRIP = 40;
 
     private final StackPane toastIcon = new StackPane();
     private final Label toastText = new Label();
@@ -53,21 +53,20 @@ public final class NoticeBar {
 
     public NoticeBar(String first) {
         toastText.getStyleClass().add("gb-toast-text");
-        toastText.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(toastText, javafx.scene.layout.Priority.ALWAYS);
+        toastText.setMaxWidth(280);
         toastIcon.getStyleClass().add("gb-toast-icon");
         toastLink.getStyleClass().add("gb-toast-link");
         toastLink.setOnAction(e -> openRegister(true));
         toast = new HBox(8, toastIcon, toastText, toastLink);
         toast.setAlignment(Pos.CENTER_LEFT);
         toast.getStyleClass().add("gb-toast");
-        toast.setMaxWidth(Double.MAX_VALUE);
+        toast.setMaxWidth(Region.USE_PREF_SIZE);
         toast.setVisible(false);
         layer = new VBox(toast);
         layer.setAlignment(Pos.BOTTOM_CENTER);
         layer.setPickOnBounds(false);
-        layer.setStyle("-fx-padding: 0 12 6 12;");
-        hide.setOnFinished(e -> toast.setVisible(false));
+        layer.setStyle("-fx-padding: 0 12 8 12;");
+        hide.setOnFinished(e -> Motion.toastOut(toast, () -> toast.setVisible(false)));
 
         button.setGraphic(Icons.of("board", 18));
         button.getStyleClass().addAll("gb-icon-btn", "gb-reg-btn");
@@ -118,7 +117,13 @@ public final class NoticeBar {
     public void setOnResize(Runnable r) { onResize = r; }
 
     /** A pill only (prompts and progress). Any thread. */
-    public void say(String s) { fx(() -> show(s)); }
+    public void say(String s) {
+        String time = LocalTime.now().format(TIME);
+        fx(() -> {
+            if (Notice.cut(s)) add(time, s);        // the pill says it short; the rest goes to the Registro
+            show(s);
+        });
+    }
 
     /** A pill and a line in the Registro. Any thread. */
     public void log(String s) {
@@ -133,15 +138,16 @@ public final class NoticeBar {
         button.setSelected(open);
         register.setVisible(open);
         register.setManaged(open);
-        if (open) { dot.setVisible(false); Motion.enter(register, 0, 12); }
+        if (open) dot.setVisible(false);
         onResize.run();
     }
 
     private void show(String s) {
         if (s == null || s.isBlank()) { toast.setVisible(false); return; }
         Notice.Tone t = Notice.toneOf(s);
-        toastText.setText(s);
-        toastText.setTooltip(s.length() > 40 ? new Tooltip(s) : null);
+        String brief = Notice.brief(s);
+        toastText.setText(brief.isEmpty() ? s.strip() : brief);
+        toastText.setTooltip(brief.length() < s.strip().length() - 1 ? new Tooltip(s.strip()) : null);
         toastIcon.getChildren().setAll(Icons.of(switch (t) {
             case ERROR -> "x";
             case OK -> "check";
@@ -155,7 +161,7 @@ public final class NoticeBar {
         toastLink.setManaged(err);
         boolean fresh = !toast.isVisible();
         toast.setVisible(true);
-        if (fresh) Motion.enter(toast, 0, 8);         // a short slide up: noticed, without getting in the way
+        if (fresh) Motion.toastIn(toast); else Motion.bump(toast);
         if (err) Motion.shake(toast);                  // an error also shakes once, so it is not taken for news
         hide.stop();
         // a click asked stays until the next notice; the rest go away by themselves

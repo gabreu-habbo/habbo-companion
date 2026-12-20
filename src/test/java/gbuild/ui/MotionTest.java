@@ -33,13 +33,9 @@ class MotionTest {
         Motion.popIn(badge);
         assertEquals(1, badge.getScaleX(), 1e-9);
 
-        boolean[] done = {false};
-        Motion.popOut(badge, () -> done[0] = true);
-        assertTrue(done[0], "what comes after the animation still runs");
-
-        Region pin = new Region();
-        Motion.tilt(pin, 35);
-        assertEquals(35, pin.getRotate(), 1e-9);
+        Region knob = new Region();
+        Motion.slideX(knob, 19);
+        assertEquals(19, knob.getTranslateX(), 1e-9);
     }
 
     @Test

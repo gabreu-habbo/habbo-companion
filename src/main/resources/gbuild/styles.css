@@ -36,7 +36,8 @@
 .gb-root .button .gb-ico, .gb-root .toggle-button .gb-ico { -fx-stroke: #eceef2; }
 .gb-root .button:hover, .gb-root .toggle-button:hover { -fx-background-color: #2d3038; -fx-border-color: #40434d; }
 .gb-root .button:pressed, .gb-root .toggle-button:pressed { -fx-background-color: #33363f; }
-.gb-root .button:focused, .gb-root .toggle-button:focused { -fx-border-color: #ffd23f; }
+/* the yellow ring only for keyboard focus: a mouse click leaves no ring behind */
+.gb-root .button:focus-visible, .gb-root .toggle-button:focus-visible { -fx-border-color: #ffd23f; }
 .gb-root .button:disabled, .gb-root .toggle-button:disabled { -fx-opacity: 0.4; }
 .gb-root .toggle-button:selected { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; -fx-text-fill: #ffd23f; }
 .gb-root .toggle-button:selected .gb-ico { -fx-stroke: #ffd23f; }
@@ -48,7 +49,7 @@
 }
 .gb-root .gb-primary:hover { -fx-background-color: #ffdc66; -fx-border-color: #ffdc66; }
 .gb-root .gb-primary:pressed { -fx-background-color: #f0c22e; }
-.gb-root .gb-primary:focused { -fx-border-color: #fff1b8; }
+.gb-root .gb-primary:focus-visible { -fx-border-color: #fff1b8; }
 .gb-root .gb-primary .gb-ico { -fx-stroke: #16171b; }
 .gb-root .gb-primary:disabled { -fx-opacity: 1; -fx-background-color: #3a3523; -fx-border-color: #3a3523; -fx-text-fill: #8d8261; }
 .gb-root .gb-primary:disabled .gb-ico { -fx-stroke: #8d8261; }
@@ -220,7 +221,7 @@
 /* on/off switch (ui.Switch) */
 .gb-root .gb-switch { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; -fx-min-height: 20; -fx-pref-height: 20; }
 .gb-root .gb-switch:hover, .gb-root .gb-switch:selected, .gb-root .gb-switch:pressed { -fx-background-color: transparent; -fx-border-color: transparent; }
-.gb-root .gb-switch:focused .gb-switch-track { -fx-border-color: #ffd23f; }
+.gb-root .gb-switch:focus-visible .gb-switch-track { -fx-border-color: #ffd23f; }
 .gb-switch-track {
     -fx-min-width: 36; -fx-max-width: 36; -fx-min-height: 20; -fx-max-height: 20;
     -fx-background-color: #353841; -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: transparent;
@@ -281,7 +282,7 @@
     -fx-padding: 8 12 8 12; -fx-min-height: 56; -fx-pref-height: -1; -fx-alignment: center-left;
 }
 /* E/D: which wall a wall furni hangs on */
-.gb-root .gb-side { -fx-padding: 0; -fx-min-width: 36; -fx-pref-width: 36; -fx-max-width: 36; -fx-font-weight: 700; }
+.gb-root .gb-side { -fx-padding: 0; -fx-min-width: 44; -fx-pref-width: 44; -fx-max-width: 44; -fx-min-height: 44; -fx-pref-height: 44; -fx-font-weight: 700; }
 .gb-root .gb-source:hover { -fx-background-color: #2d3038; -fx-border-color: #40434d; }
 .gb-root .gb-source:selected { -fx-background-color: #ffd23f1a; -fx-border-color: #ffd23f; -fx-text-fill: #eceef2; }
 .gb-root .gb-source:selected .gb-ico { -fx-stroke: #ffd23f; }
@@ -333,31 +334,31 @@
 .gb-row-item { -fx-min-height: 48; -fx-padding: 4 4 4 12; -fx-border-color: #2a2d34 transparent transparent transparent; }
 .gb-row-item.first { -fx-border-color: transparent; }
 .gb-root .gb-tile {
-    -fx-min-height: 56; -fx-pref-height: 56; -fx-content-display: top; -fx-graphic-text-gap: 4; -fx-font-size: 12px;
+    -fx-min-height: 54; -fx-pref-height: 54; -fx-content-display: top; -fx-graphic-text-gap: 3; -fx-font-size: 11.5px; -fx-padding: 0 2 0 2;
 }
-.gb-root .gb-tile, .gb-root .gb-tile:hover, .gb-root .gb-tile:pressed, .gb-root .gb-tile:focused, .gb-root .gb-tile:selected { -fx-font-size: 12px; }
+.gb-root .gb-tile, .gb-root .gb-tile:hover, .gb-root .gb-tile:pressed, .gb-root .gb-tile:focused, .gb-root .gb-tile:selected { -fx-font-size: 11.5px; }
 .gb-root .gb-tile .gb-ico { -fx-stroke: #a0a5b0; }
 
 /* maquete (preset preview) */
 .gb-preview { -fx-background-color: #101114; -fx-background-radius: 12; -fx-border-color: #2a2d34; -fx-border-radius: 12; }
 
-/* ---- notices: a full-width colored strip just above the bar (the space is kept free for it) ---- */
+/* ---- notices: a small pill just above the bar, coloured by what it says (the space is kept free for it) ---- */
 .gb-toast {
-    -fx-background-color: #1d2636; -fx-border-color: #3c5a8a; -fx-border-width: 1.5;
-    -fx-background-radius: 10; -fx-border-radius: 10;
-    -fx-min-height: 40; -fx-pref-height: 40; -fx-max-height: 40; -fx-padding: 0 12 0 10;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 16, 0, 0, 4);
+    -fx-background-color: #1d2636; -fx-border-color: #34507c; -fx-border-width: 1;
+    -fx-background-radius: 16; -fx-border-radius: 16;
+    -fx-min-height: 32; -fx-pref-height: 32; -fx-max-height: 32; -fx-padding: 0 14 0 6;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 14, 0, 0, 4);
 }
-.gb-root .gb-toast-text { -fx-text-fill: #ffffff; -fx-font-size: 13px; -fx-font-family: "Segoe UI Semibold"; -fx-text-overrun: ellipsis; }
-.gb-toast-icon { -fx-min-width: 22; -fx-min-height: 22; -fx-max-width: 22; -fx-max-height: 22; -fx-background-radius: 11; -fx-background-color: #5aa7ff; }
+.gb-root .gb-toast-text { -fx-text-fill: #ffffff; -fx-font-size: 12.5px; -fx-font-family: "Segoe UI Semibold"; -fx-text-overrun: ellipsis; }
+.gb-toast-icon { -fx-min-width: 20; -fx-min-height: 20; -fx-max-width: 20; -fx-max-height: 20; -fx-background-radius: 10; -fx-background-color: #5aa7ff; }
 .gb-root .gb-toast-icon .gb-ico { -fx-stroke: #16171b; -fx-stroke-width: 3; }
-.gb-toast-ok { -fx-background-color: #15291f; -fx-border-color: #3ccf8e; }
+.gb-toast-ok { -fx-background-color: #15291f; -fx-border-color: #2c6b4c; }
 .gb-toast-ok .gb-toast-icon { -fx-background-color: #3ccf8e; }
-.gb-toast-warn { -fx-background-color: #2e2214; -fx-border-color: #f29b4e; }
+.gb-toast-warn { -fx-background-color: #2e2214; -fx-border-color: #77502a; }
 .gb-toast-warn .gb-toast-icon { -fx-background-color: #f29b4e; }
-.gb-toast-error { -fx-background-color: #2e1a1f; -fx-border-color: #ff6b7d; }
+.gb-toast-error { -fx-background-color: #2e1a1f; -fx-border-color: #7a3340; }
 .gb-toast-error .gb-toast-icon { -fx-background-color: #ff6b7d; }
-.gb-toast-prompt { -fx-background-color: #2e2914; -fx-border-color: #ffd23f; }
+.gb-toast-prompt { -fx-background-color: #2e2914; -fx-border-color: #7a6524; }
 .gb-toast-prompt .gb-toast-icon { -fx-background-color: #ffd23f; }
 .gb-root .gb-toast-link { -fx-text-fill: #ffd23f; -fx-font-size: 12px; -fx-font-weight: 600; -fx-cursor: hand; -fx-underline: false; }
 .gb-root .gb-toast-link:hover { -fx-underline: true; }
@@ -387,6 +388,7 @@
 .gb-gate { -fx-background-color: radial-gradient(center 50% 34%, radius 70%, #1f2026 0%, #16171b 70%); -fx-font-family: "Segoe UI"; }
 .gb-gate-halo { -fx-fill: radial-gradient(center 50% 50%, radius 50%, #ffd23f66 0%, #ffd23f00 100%); }
 .gb-gate .gb-gate-name { -fx-text-fill: #eceef2; -fx-font-size: 21px; -fx-font-weight: 700; }
+.gb-gate-line { -fx-background-color: linear-gradient(to right, #ffd23f00, #ffd23f, #ffd23f00); -fx-background-radius: 1; }
 .gb-gate .gb-gate-tagline { -fx-text-fill: #a0a5b0; -fx-font-size: 13px; }
 .gb-gate-card { -fx-background-color: #1b1c21; -fx-background-radius: 10; -fx-border-color: #2a2d34; -fx-border-radius: 10; -fx-padding: 4 16 4 16; -fx-pref-width: 280; }
 .gb-gate-row { -fx-min-height: 40; -fx-border-color: transparent transparent #24262c transparent; }

@@ -21,7 +21,6 @@ public final class HabboCompanion extends Application {
 
     private Engine engine;
     private GBuild tool;
-    private final GameWatch watch = new GameWatch();
     private companion.ui.Gate gate;
     private final java.util.concurrent.atomic.AtomicBoolean closing = new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -46,7 +45,8 @@ public final class HabboCompanion extends Application {
         gate = new companion.ui.Gate(HabboCompanion.class.getResource("/companion/icon-256.png"));
         Scene scene = new Scene(new javafx.scene.layout.StackPane(root, gate));
         gbuild.ui.Motion.install(scene);
-        tool.onLogin = name -> gate.welcome(name, () -> gbuild.ui.Motion.enter(root, 0, 10));
+        // once in the hotel the app comes up gently from under the opening screen
+        tool.onLogin = name -> gate.welcome(name, () -> gbuild.ui.Motion.enter(root, 0, 14));
         // the dark base G-Build was drawn on (G-Earth applied it around extension windows), then G-Build's own style
         scene.getStylesheets().add(GBuild.class.getResource("/gearth/ui/themes/G-Earth_Dark/styling.css").toExternalForm());
         scene.getStylesheets().add(css);
@@ -63,8 +63,9 @@ public final class HabboCompanion extends Application {
         local.setConsole(tool::note);
         local.setTool(new LocalExtension.Lifecycle() {
             public void init() { tool.initExtension(); }
-            public void started() { tool.onStartConnection(); watch.connected(GameWatch.clientRunning()); }
-            public void ended() { watch.ended(); tool.gameGone(); Platform.runLater(gate::lost); }
+            public void started() { tool.onStartConnection(); }
+            // the game left (closed or dropped): back to the connection screen, waiting for it again
+            public void ended() { tool.gameGone(); Platform.runLater(gate::lost); }
         });
         tool.extension = local;
         tool.primaryStage = stage;
@@ -82,26 +83,10 @@ public final class HabboCompanion extends Application {
         stage.setOnCloseRequest(e -> shutdown());
         Runtime.getRuntime().addShutdownHook(new Thread(engine::stop, "companion-stop"));
         stage.show();
+        gate.intro();
         companion.ui.WindowChrome.dress(stage);
         tool.onShow();
         engine.start();
-        watchGame();
-    }
-
-    /** Closes the app with the game: checks every 2 s, once the game left, whether Habbo.exe is gone too. */
-    private void watchGame() {
-        Thread t = new Thread(() -> {
-            while (!closing.get()) {
-                try { Thread.sleep(2000); } catch (InterruptedException e) { return; }
-                if (watch.shouldClose(GameWatch::clientRunning)) {
-                    tool.note("O Habbo fechou: fechando o Habbo Companion.");
-                    Platform.runLater(this::shutdown);
-                    return;
-                }
-            }
-        }, "companion-game-watch");
-        t.setDaemon(true);
-        t.start();
     }
 
     private static String text(Engine.Status s) {

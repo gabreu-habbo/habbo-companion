@@ -1,25 +1,21 @@
 package gbuild.ui;
 
 import javafx.animation.Animation;
-import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
-import javafx.animation.ParallelTransition;
-import javafx.animation.RotateTransition;
 import javafx.animation.ScaleTransition;
-import javafx.animation.SequentialTransition;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
 import javafx.scene.Node;
-import javafx.scene.control.Labeled;
 import javafx.scene.effect.ColorAdjust;
 import javafx.util.Duration;
 
 /**
  * The app's animations, all short (at most about 0.4 s) so they never slow the work down. One switch in the
  * settings turns them off; it is the app's own, so it wins over the Windows animation setting either way.
- * Switched off, every call puts the node straight into its final state.
+ * Switched off, every call puts the node straight into its final state. Only what helps reading the app moves:
+ * tab marks, switches, pressed buttons and keys, menus and notices; screens change at once.
  */
 public final class Motion {
 
@@ -70,6 +66,49 @@ public final class Motion {
         run(n, "enter", new Timeline(new KeyFrame(ms(220), end.toArray(KeyValue[]::new))));
     }
 
+    /** A notice comes up from below the bar: it rises, grows into place and settles with a soft spring. */
+    public static void toastIn(Node n) {
+        stop(n, "toast");
+        if (!on) { rest(n); return; }
+        n.setOpacity(0);
+        n.setTranslateY(22);
+        n.setScaleX(0.86);
+        n.setScaleY(0.86);
+        run(n, "toast", new Timeline(
+                new KeyFrame(ms(200), new KeyValue(n.opacityProperty(), 1, EASE)),
+                new KeyFrame(ms(420), new KeyValue(n.translateYProperty(), 0, SPRING),
+                        new KeyValue(n.scaleXProperty(), 1, SPRING), new KeyValue(n.scaleYProperty(), 1, SPRING))));
+    }
+
+    /** A new notice over the one shown: a small bump, so the change is seen. */
+    public static void bump(Node n) {
+        stop(n, "toast");
+        rest(n);
+        if (!on) return;
+        n.setScaleX(0.94);
+        n.setScaleY(0.94);
+        run(n, "toast", new Timeline(new KeyFrame(ms(280),
+                new KeyValue(n.scaleXProperty(), 1, SPRING), new KeyValue(n.scaleYProperty(), 1, SPRING))));
+    }
+
+    /** A notice goes back down and fades, then {@code after} (hiding it); it is left at rest for next time. */
+    public static void toastOut(Node n, Runnable after) {
+        stop(n, "toast");
+        if (!on) { after.run(); rest(n); return; }
+        Timeline t = new Timeline(new KeyFrame(ms(200), new KeyValue(n.opacityProperty(), 0, EASE),
+                new KeyValue(n.translateYProperty(), 12, EASE),
+                new KeyValue(n.scaleXProperty(), 0.94, EASE), new KeyValue(n.scaleYProperty(), 0.94, EASE)));
+        t.setOnFinished(e -> { after.run(); rest(n); });
+        run(n, "toast", t);
+    }
+
+    private static void rest(Node n) {
+        n.setOpacity(1);
+        n.setTranslateY(0);
+        n.setScaleX(1);
+        n.setScaleY(1);
+    }
+
     /** Drops open from the button above it: a menu. */
     public static void drop(Node n) {
         stop(n, "drop");
@@ -115,22 +154,6 @@ public final class Motion {
         return null;
     }
 
-    /** Grows a little while it fades in: a preset's picture. */
-    public static void zoomIn(Node n) {
-        stop(n, "zoom");
-        if (!on) { n.setOpacity(1); n.setScaleX(1); n.setScaleY(1); return; }
-        n.setOpacity(0);
-        n.setScaleX(0.94);
-        n.setScaleY(0.94);
-        FadeTransition f = new FadeTransition(ms(240), n);
-        f.setToValue(1);
-        ScaleTransition s = new ScaleTransition(ms(240), n);
-        s.setToX(1);
-        s.setToY(1);
-        s.setInterpolator(EASE);
-        run(n, "zoom", new ParallelTransition(f, s));
-    }
-
     /** Springs in from nothing: a badge that appears. */
     public static void popIn(Node n) {
         stop(n, "scale");
@@ -138,33 +161,6 @@ public final class Motion {
         n.setScaleX(0);
         n.setScaleY(0);
         ScaleTransition s = new ScaleTransition(ms(320), n);
-        s.setToX(1);
-        s.setToY(1);
-        s.setInterpolator(SPRING);
-        run(n, "scale", s);
-    }
-
-    /** Shrinks away, then {@code after} (usually hiding it); the node is left at full size for next time. */
-    public static void popOut(Node n, Runnable after) {
-        stop(n, "scale");
-        if (!on) { after.run(); n.setScaleX(1); n.setScaleY(1); return; }
-        ScaleTransition s = new ScaleTransition(ms(170), n);
-        s.setToX(0);
-        s.setToY(0);
-        s.setInterpolator(EASE);
-        s.setOnFinished(e -> { after.run(); n.setScaleX(1); n.setScaleY(1); });
-        run(n, "scale", s);
-    }
-
-    /** A quick bump: a number that changed. */
-    public static void pop(Node n) {
-        stop(n, "scale");
-        n.setScaleX(1);
-        n.setScaleY(1);
-        if (!on) return;
-        n.setScaleX(1.25);
-        n.setScaleY(1.25);
-        ScaleTransition s = new ScaleTransition(ms(260), n);
         s.setToX(1);
         s.setToY(1);
         s.setInterpolator(SPRING);
@@ -208,45 +204,6 @@ public final class Motion {
         run(n, "shake", t);
     }
 
-    /** Turns to {@code deg} with a spring: the pin leaning in when on. */
-    public static void tilt(Node n, double deg) {
-        stop(n, "rotate");
-        if (!on) { n.setRotate(deg); return; }
-        RotateTransition r = new RotateTransition(ms(300), n);
-        r.setToAngle(deg);
-        r.setInterpolator(SPRING);
-        run(n, "rotate", r);
-    }
-
-    /** One turn of {@code deg} that ends where it started: the gear opening the settings. */
-    public static void spin(Node n, double deg) {
-        stop(n, "rotate");
-        n.setRotate(0);
-        if (!on) return;
-        RotateTransition r = new RotateTransition(ms(420), n);
-        r.setByAngle(deg);
-        r.setInterpolator(EASE);
-        r.setOnFinished(e -> n.setRotate(0));
-        run(n, "rotate", r);
-    }
-
-    /** Lights up when it becomes ready to press: the main button. */
-    public static void glow(Node n) {
-        stop(n, "glow");
-        if (!on) { n.setOpacity(1); n.setScaleX(1); n.setScaleY(1); return; }
-        n.setOpacity(0.55);
-        FadeTransition f = new FadeTransition(ms(260), n);
-        f.setToValue(1);
-        ScaleTransition up = new ScaleTransition(ms(140), n);
-        up.setToX(1.03);
-        up.setToY(1.03);
-        ScaleTransition down = new ScaleTransition(ms(220), n);
-        down.setToX(1);
-        down.setToY(1);
-        down.setInterpolator(SPRING);
-        run(n, "glow", new ParallelTransition(f, new SequentialTransition(up, down)));
-    }
-
     /** Moves along x: the knob of a switch. */
     public static void slideX(Node n, double x) {
         stop(n, "slide");
@@ -255,18 +212,5 @@ public final class Motion {
         t.setToX(x);
         t.setInterpolator(EASE);
         run(n, "slide", t);
-    }
-
-    /** Fades the old text out and the new one in: a status line. */
-    public static void fadeText(Labeled l, String text) {
-        if (text.equals(l.getText())) return;
-        stop(l, "text");
-        if (!on || l.getScene() == null || l.getText() == null || l.getText().isEmpty()) { l.setText(text); l.setOpacity(1); return; }
-        FadeTransition out = new FadeTransition(ms(100), l);
-        out.setToValue(0);
-        out.setOnFinished(e -> l.setText(text));
-        FadeTransition in = new FadeTransition(ms(150), l);
-        in.setToValue(1);
-        run(l, "text", new SequentialTransition(out, in));
     }
 }

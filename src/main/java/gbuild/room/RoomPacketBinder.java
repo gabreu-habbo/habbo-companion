@@ -66,11 +66,12 @@ public final class RoomPacketBinder {
             for (HWallItem w : HWallItem.parse(p)) {
                 WallFurni wf = toWall(w);
                 if (wf != null) all.add(wf);
+                else unparsedWall(w);
             }
             if (m.receiveWall(all)) log.accept(all.size() + " mobis de parede");
         });
-        in(ext, "ItemAdd", p -> { WallFurni w = toWall(new HWallItem(p)); if (w != null) m.putWall(w); });
-        in(ext, "ItemUpdate", p -> { WallFurni w = toWall(new HWallItem(p)); if (w != null) m.putWall(w); });
+        in(ext, "ItemAdd", p -> { HWallItem h = new HWallItem(p); WallFurni w = toWall(h); if (w != null) m.putWall(w); else unparsedWall(h); });
+        in(ext, "ItemUpdate", p -> { HWallItem h = new HWallItem(p); WallFurni w = toWall(h); if (w != null) m.putWall(w); else unparsedWall(h); });
         in(ext, "ItemRemove", p -> m.removeWall(parseId(p.readString())));
     }
 
@@ -110,6 +111,12 @@ public final class RoomPacketBinder {
     static FloorFurni toFloor(HFloorItem f) {
         return new FloorFurni(f.getId(), f.getTypeId(), f.getTile().getX(), f.getTile().getY(),
                 f.getTile().getZ(), f.getFacing().ordinal());
+    }
+
+    /** A wall item whose position the app cannot read is left out: say so once, with the text the game sent. */
+    private static void unparsedWall(HWallItem w) {
+        if (warned.add("wall:" + w.getLocation()))
+            unread.accept("Mobi de parede " + w.getId() + " ficou de fora: posição desconhecida \"" + w.getLocation() + "\".");
     }
 
     static WallFurni toWall(HWallItem w) {

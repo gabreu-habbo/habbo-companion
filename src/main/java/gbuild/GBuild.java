@@ -47,7 +47,7 @@ import java.util.Set;
 @ExtensionInfo(
         Title = "G-Build",
         Description = "G-BuildTools + G-Presets com fantasma no jogo",
-        Version = "1.0.4",
+        Version = "1.0.5",
         Author = "-Gabreu (base: sirjonasxx)"
 )
 public class GBuild extends ExtensionForm {
@@ -62,6 +62,8 @@ public class GBuild extends ExtensionForm {
         boolean placesPreset() { return this == IMPORTAR || this == PREENCHER; }
         boolean character() { return this == VISUAL || this == ACOES || this == QUARTO || this == EXTRAS; }
         String section() { return character() ? "charScreen" : build() ? "buildScreen" : "presetScreen"; }
+        /** The sub tab a screen sits under: Copiar is a mode of the Mover tab. */
+        Screen tab() { return this == COPIAR ? MOVER : this; }
     }
 
     final RoomModel room = new RoomModel();
@@ -94,6 +96,11 @@ public class GBuild extends ExtensionForm {
     private volatile FurniSizes sizes = FurniSizes.ones();
 
     private Screen current = Screen.VISUAL;
+    /** The Mover tab opens in the mode it was left in (Mover or Copiar). */
+    private Screen moverMode = Screen.MOVER;
+    private final ToggleGroup moverModes = new ToggleGroup();
+    private final ToggleButton modeMove = withIcon(seg("Mover", moverModes), "move"),
+            modeCopy = withIcon(seg("Copiar", moverModes), "copy");
     private boolean settingsOpen = false;
 
     // ---- header: profile, pin, settings ----
@@ -213,6 +220,9 @@ public class GBuild extends ExtensionForm {
     private final ToggleGroup sourceGroup = new ToggleGroup();
     private final ToggleButton[] sourceOptions = new ToggleButton[SOURCES.length];
     private final gbuild.ui.Switch copyIncomplete = new gbuild.ui.Switch();
+    private final gbuild.ui.Switch animations = new gbuild.ui.Switch(true);
+    private final gbuild.ui.Slide mainPill = new gbuild.ui.Slide("gb-main-pill", false);
+    private final gbuild.ui.Slide subLine = new gbuild.ui.Slide("gb-sub-line", true);
     private final Button importGPresets = withIcon(new Button("Importar presets de uma pasta"), "download");
     /** Configurações › Entrada: the keys in use, the ones being edited (saved with Salvar alterações), the one recording. */
     private gbuild.keys.KeyMap keyMap = gbuild.keys.KeyMap.load(setting("keys", null));
@@ -274,10 +284,14 @@ public class GBuild extends ExtensionForm {
             settingsOpen = gear.isSelected();
             if (!settingsOpen) { keyDraft = keyMap.copy(); recording = null; }
             render();
+            if (settingsOpen) gbuild.ui.Motion.spin(gear.getGraphic(), 90);
+            gbuild.ui.Motion.enter(content, settingsOpen ? 24 : -24, 0);
         });
         pin.setSelected(Boolean.parseBoolean(setting("pin", "false")));
         cropBtn.setOnAction(e -> askCrop());
+        pin.getGraphic().setRotate(pin.isSelected() ? 35 : 0);
         pin.setOnAction(e -> {
+            gbuild.ui.Motion.tilt(pin.getGraphic(), pin.isSelected() ? 35 : 0);
             saveSetting("pin", pin.isSelected());
             if (primaryStage != null) primaryStage.setAlwaysOnTop(pin.isSelected());
         });
@@ -394,6 +408,7 @@ public class GBuild extends ExtensionForm {
         HBox h = new HBox(4, b);
         h.getStyleClass().add("gb-segmented");
         h.setAlignment(Pos.CENTER);
+        gbuild.ui.Slide.block(h, b);
         return h;
     }
 
@@ -653,14 +668,21 @@ public class GBuild extends ExtensionForm {
     /** Below this width the tab names would be cut ("PERSONAG…"): the tabs drop their icons instead. */
     private static final double NARROW_NAV = 366;
 
+    /** The three main tabs drop their icons only when the window itself is too narrow for them. */
+    static boolean mainTabsNarrow(double inner) { return inner < NARROW_NAV; }
+
+    /** The sub tabs drop theirs by how many there are (Build's five need more room than four). */
+    static boolean subTabsNarrow(double inner, int subs) { return inner < NARROW_NAV * Math.max(4, subs) / 4.0; }
+
     private void narrowTabs() {
+        if (nav.getWidth() <= 0) return;
         double inner = nav.getWidth() - nav.snappedLeftInset() - nav.snappedRightInset();
         int subs = nav.lookupAll(".gb-sub-tab").size();
-        boolean narrow = nav.getWidth() > 0 && inner < NARROW_NAV * Math.max(4, subs) / 4.0;  // five tabs need more room
-        javafx.scene.control.ContentDisplay d = narrow ? javafx.scene.control.ContentDisplay.TEXT_ONLY
-                : javafx.scene.control.ContentDisplay.LEFT;
-        for (ToggleButton t : new ToggleButton[]{tabChar, tabBuild, tabPresets}) t.setContentDisplay(d);
-        for (Node n : nav.lookupAll(".gb-sub-tab")) if (n instanceof ToggleButton t) t.setContentDisplay(d);
+        javafx.scene.control.ContentDisplay text = javafx.scene.control.ContentDisplay.TEXT_ONLY,
+                icon = javafx.scene.control.ContentDisplay.LEFT;
+        javafx.scene.control.ContentDisplay main = mainTabsNarrow(inner) ? text : icon, sub = subTabsNarrow(inner, subs) ? text : icon;
+        for (ToggleButton t : new ToggleButton[]{tabChar, tabBuild, tabPresets}) t.setContentDisplay(main);
+        for (Node n : nav.lookupAll(".gb-sub-tab")) if (n instanceof ToggleButton t) t.setContentDisplay(sub);
     }
 
     private ToggleButton subTab(String text, String icon, Screen s) {
@@ -670,8 +692,8 @@ public class GBuild extends ExtensionForm {
         t.setMaxWidth(Double.MAX_VALUE);
         GridPane.setFillWidth(t, true);
         t.setToggleGroup(subs);
-        t.setSelected(s == current);
-        t.setOnAction(e -> { if (!t.isSelected()) t.setSelected(true); else show(s); });
+        t.setSelected(s == current.tab());
+        t.setOnAction(e -> { if (!t.isSelected()) t.setSelected(true); else show(s == Screen.MOVER ? moverMode : s); });
         return t;
     }
 
@@ -689,6 +711,7 @@ public class GBuild extends ExtensionForm {
     private void show(Screen s) {
         Screen was = current;
         current = s;
+        if (s.tab() == Screen.MOVER) moverMode = s;
         saveSetting("screen", s.name());
         saveSetting(s.section(), s.name());
         boolean rearm = armed && was != s && picks(s);
@@ -707,6 +730,7 @@ public class GBuild extends ExtensionForm {
         settingsOpen = false;
         gear.setSelected(false);
         render();
+        if (was != s) gbuild.ui.Motion.enter(content, Integer.signum(s.ordinal() - was.ordinal()) * 24, 0);
         if (rearm && !(s == Screen.EXPORTAR && pickRoom.isSelected())) arm(true, false);
         if (was != s) page.setVvalue(0);                 // a new screen starts at its top
         narrowTabs();
@@ -732,11 +756,13 @@ public class GBuild extends ExtensionForm {
             (current.character() ? tabChar : current.build() ? tabBuild : tabPresets).setSelected(true);
             HBox main = new HBox(4, tabChar, tabBuild, tabPresets);
             main.getStyleClass().add("gb-main-tabs");
+            mainPill.attach(main, "main", java.util.List.of(tabChar, tabBuild, tabPresets),
+                    () -> current.character() ? 0 : current.build() ? 1 : 2);
             Node[] now = current.character()
                     ? new Node[]{subTab("Visual", "shirt", Screen.VISUAL), subTab("Ações", "hand", Screen.ACOES),
                     subTab("No quarto", "users", Screen.QUARTO), subTab("Extras", "sparkle", Screen.EXTRAS)}
                     : current.build()
-                    ? new Node[]{subTab("Mover", "move", Screen.MOVER), subTab("Copiar", "copy", Screen.COPIAR),
+                    ? new Node[]{subTab("Mover", "move", Screen.MOVER),
                     subTab("Parede", "wall", Screen.PAREDE), subTab("Preencher", "lajota", Screen.PREENCHER),
                     subTab("Apagar", "trash", Screen.APAGAR)}
                     : new Node[]{subTab("Importar", "download", Screen.IMPORTAR), subTab("Exportar", "upload", Screen.EXPORTAR)};
@@ -748,6 +774,12 @@ public class GBuild extends ExtensionForm {
                 sub.add(now[i], i, 0);
             }
             sub.getStyleClass().add("gb-sub-tabs");
+            Screen[] order = current.character() ? new Screen[]{Screen.VISUAL, Screen.ACOES, Screen.QUARTO, Screen.EXTRAS}
+                    : current.build() ? new Screen[]{Screen.MOVER, Screen.PAREDE, Screen.PREENCHER, Screen.APAGAR}
+                    : new Screen[]{Screen.IMPORTAR, Screen.EXPORTAR};
+            subLine.attach(sub, current.character() ? "char" : current.build() ? "build" : "presets",
+                    java.util.Arrays.stream(now).map(n -> (javafx.scene.layout.Region) n).toList(),
+                    () -> java.util.Arrays.asList(order).indexOf(current.tab()));
             nav.getChildren().setAll(main, sub);
             content.getChildren().setAll(switch (current) {
                 case VISUAL -> charView.visual();
@@ -756,7 +788,7 @@ public class GBuild extends ExtensionForm {
                 case EXTRAS -> gbuild.character.ExtrasView.build(extras, this::status);
                 case MOVER, COPIAR -> ghostScreen();
                 case PAREDE -> wallScreen();
-                case APAGAR -> new Node[]{selectionCard(false)};
+                case APAGAR -> new Node[]{selectionCard(false), section("Quarto", null, row(wide(cropBtn)))};
                 case IMPORTAR -> importScreen();
                 case PREENCHER -> fillScreen();
                 case EXPORTAR -> exportScreen();
@@ -775,6 +807,7 @@ public class GBuild extends ExtensionForm {
         keyDraft = keyMap.copy();
         recording = null;
         render();
+        gbuild.ui.Motion.enter(content, -24, 0);
     }
 
     /** As tall as the screen needs, but never past the screen: what does not fit scrolls. */
@@ -824,9 +857,7 @@ public class GBuild extends ExtensionForm {
             if (pickRoom.isSelected()) v.getChildren().add(roomInfo);
             return v;
         }
-        VBox v = section("Escolher", null, row(how, keepSel, badged(typesMenu.node()), clear));
-        if (current == Screen.APAGAR) v.getChildren().add(muted("Os mobis vão para o seu inventário."));
-        return v;
+        return section("Escolher", null, row(how, keepSel, badged(typesMenu.node()), clear));
     }
 
     private static VBox padWithName(String name, Node pad) {
@@ -857,7 +888,13 @@ public class GBuild extends ExtensionForm {
     }
 
     private Node[] ghostScreen() {
-        return new Node[]{selectionCard(false), adjustCard(true)};
+        (current == Screen.COPIAR ? modeCopy : modeMove).setSelected(true);
+        return new Node[]{wide(segmented(modeMove, modeCopy)), selectionCard(false), adjustCard(true), tileSection()};
+    }
+
+    /** Lajota: which stack tile helps place furni (Mover, Preencher and presets use it). */
+    private Node tileSection() {
+        return section("Lajota", null, wide((Region) tileMenu.node()));
     }
 
     private Node[] wallScreen() {
@@ -880,6 +917,8 @@ public class GBuild extends ExtensionForm {
         }
         java.util.List<Node> out = new java.util.ArrayList<>(java.util.List.of(presetSec, where));
         if (ghostOn) out.add(adjustCard(true));
+        out.add(tileSection());
+        out.add(row(wide(importGPresets)));
         return out.toArray(Node[]::new);
     }
 
@@ -891,12 +930,13 @@ public class GBuild extends ExtensionForm {
                 section("Piso", null, row(wide(fillPieceInfo), fillPick)),
                 section("Área", null, row(wide(fillAreaInfo), fillMark))));
         if (ghostOn) out.add(adjustCard(true));
+        out.add(tileSection());
         return out.toArray(Node[]::new);
     }
 
     private void setupFill() {
-        fillPieceInfo.setText("Escolha um piso que já está no quarto.");
-        fillAreaInfo.setText("Depois marque a área: dois cantos no chão.");
+        fillPieceInfo.setText("Nenhum piso escolhido");
+        fillAreaInfo.setText("Nenhuma área marcada");
         fillPieceInfo.getStyleClass().add("gb-muted");
         fillAreaInfo.getStyleClass().add("gb-muted");
         fillPick.setTooltip(new Tooltip("Clique no piso, no quarto"));
@@ -1056,7 +1096,9 @@ public class GBuild extends ExtensionForm {
         }
         mainBtn.setText(text);
         mainBtn.setGraphic(Icons.of(icon, 18));
+        boolean ready = enabled && mainBtn.isDisabled() && actionBar.getChildren().contains(mainBtn);
         mainBtn.setDisable(!enabled);
+        if (ready) gbuild.ui.Motion.glow(mainBtn);
         mainRun = run;
         boolean stops = busy && !settingsOpen && (current == Screen.MOVER || current == Screen.COPIAR || current.placesPreset());
         mainBtn.setVisible(!stops);
@@ -1119,13 +1161,10 @@ public class GBuild extends ExtensionForm {
 
     private Node[] settingsScreen() {
         return new Node[]{
-                section("Lajota", null, wide((Region) tileMenu.node())),
                 section("De onde vêm os mobis", null, sourceGrid(),
                         option("alert", "Colocar mesmo se faltar mobi", null, copyIncomplete)),
-                row(wide(importGPresets)),
-                section("Quarto", null, row(wide(cropBtn)),
-                        muted("Cortar tira o piso onde não há mobis (só o dono do quarto).")),
                 entradaNode(),
+                section("Aparência", null, option("sparkle", "Animações", null, animations)),
                 section("Sobre", null, muted("Habbo Companion " + GBuild.class.getAnnotation(ExtensionInfo.class).Version()
                         + " · reúne o G-BuildTools e o G-Presets. Feito por fãs, sem ligação com a Sulake."))};
     }
@@ -1270,6 +1309,12 @@ public class GBuild extends ExtensionForm {
             if (gbuild.room.WallLocation.tryParse(t) == null) { log("Não há uma posição de parede copiada."); return; }
             moveWallsTo(t);
         });
+        modeMove.setTooltip(new Tooltip("Os mobis escolhidos mudam de lugar"));
+        modeCopy.setTooltip(new Tooltip("Cria cópias: os originais ficam"));
+        for (ToggleButton m : new ToggleButton[]{modeMove, modeCopy}) {
+            Screen to = m == modeMove ? Screen.MOVER : Screen.COPIAR;
+            m.setOnAction(e -> { if (!m.isSelected()) m.setSelected(true); else if (current != to) show(to); });
+        }
         hideOriginals.setOnAction(e -> ghostDo(() -> {
             ghost.setView(hideOriginals.isSelected() ? GhostController.View.GHOST : GhostController.View.BOTH);
             return null;
@@ -1452,6 +1497,10 @@ public class GBuild extends ExtensionForm {
         sourceOptions[sourceIndex(setting("copySource", ""))].setSelected(true);
         copyIncomplete.setSelected(Boolean.parseBoolean(setting("copyIncomplete", "false")));
         copyIncomplete.setOnAction(e -> saveSetting("copyIncomplete", copyIncomplete.isSelected()));
+        // the app's own switch: it wins over the Windows animation setting either way
+        animations.setSelected(Boolean.parseBoolean(setting("animations", "true")));
+        gbuild.ui.Motion.setOn(animations.isSelected());
+        animations.setOnAction(e -> { gbuild.ui.Motion.setOn(animations.isSelected()); saveSetting("animations", animations.isSelected()); });
         importGPresets.setOnAction(e -> importFromGPresets());
 
         int tile = Integer.parseInt(setting("tile", "0"));
@@ -1487,8 +1536,8 @@ public class GBuild extends ExtensionForm {
                 switch (a) {
                     case MAIN -> { if (!mainBtn.isDisabled() && mainBtn.isVisible() && actionBar.getChildren().contains(mainBtn)) mainRun.run(); }
                     case UNDO -> undo();
-                    case UP -> onHeight(heightPad.hundredths());
-                    case DOWN -> onHeight(-heightPad.hundredths());
+                    case UP -> { heightPad.flash(true); onHeight(heightPad.hundredths()); }
+                    case DOWN -> { heightPad.flash(false); onHeight(-heightPad.hundredths()); }
                     case TURN -> { if (ghost != null && ghost.active()) ghostDo(() -> { ghost.rotate(true); return null; }); }
                     case HIDE -> { if (!hideOriginals.isDisabled()) hideOriginals.fire(); }
                     case STEP -> pad.cycleStep();
@@ -1496,7 +1545,7 @@ public class GBuild extends ExtensionForm {
                 e.consume();
             } else if (k.startsWith("Numpad ")) {
                 Direction d = Direction.fromNumpad(k.charAt(k.length() - 1) - '0');
-                if (d != null) { onMove(d, pad.step()); e.consume(); }
+                if (d != null) { if (current != Screen.PAREDE) pad.flash(d); onMove(d, pad.step()); e.consume(); }
             }
         }
     }
@@ -1544,7 +1593,8 @@ public class GBuild extends ExtensionForm {
         hider = new gbuild.selection.Hider(this::sendToClient);
         hider.addListener(() -> Platform.runLater(() -> {
             int n = hider.count();
-            showHidden.setVisible(n > 0);
+            if (n > 0 && !showHidden.isVisible()) { showHidden.setVisible(true); gbuild.ui.Motion.popIn(showHidden); }
+            else if (n == 0 && showHidden.isVisible()) gbuild.ui.Motion.popOut(showHidden, () -> showHidden.setVisible(hider.count() > 0));
             showHidden.setTooltip(new Tooltip(n == 1 ? "Mostrar o mobi escondido" : "Mostrar os " + n + " mobis escondidos"));
         }));
         ghost = new GhostController(room, items, selection, engine, this::sendToClient, this::log,
@@ -1608,6 +1658,7 @@ public class GBuild extends ExtensionForm {
         intercept(HMessage.Direction.TOCLIENT, "UserObject", m -> {
             gbuild.profile.Profile.User u = gbuild.profile.Profile.user(m.getPacket());
             if (u != null) Platform.runLater(() -> {
+                onLogin.accept(u.name());
                 userName.setText(u.name());
                 if (u.figure() != null && !u.figure().isEmpty()) showHead(u.figure());
             });
@@ -1748,6 +1799,9 @@ public class GBuild extends ExtensionForm {
 
     /** A line in the log from the app around G-Build (connection state, engine warnings). */
     public void note(String s) { log(s); }
+
+    /** Habbo Companion: told when the game says who is playing (the player is inside the hotel). */
+    public java.util.function.Consumer<String> onLogin = name -> { };
 
     /** Window closed: nothing of G-Build stays in the room, and clicks work normally again. */
     @Override
@@ -2034,6 +2088,7 @@ public class GBuild extends ExtensionForm {
         if (cfg == null) { preview.clear("Não consegui ler este preset"); presetInfo.setText(""); render(); return; }
         java.util.function.Predicate<String> known = presets != null ? presets::known : c -> true;
         preview.show(cfg, presets != null ? presets::dims : c -> new int[]{1, 1}, c -> known.test(c) && !typeFilter.excluded(c));
+        gbuild.ui.Motion.zoomIn(preview);
         visuals.prefetch(cfg.getFurniture().stream().map(f -> f.getClassName()).distinct().toList());
         long wireds = cfg.getFurniture().stream().filter(f -> f.getClassName().startsWith("wf_")).count();
         long unknown = cfg.getFurniture().stream().filter(f -> !known.test(f.getClassName())).count();
@@ -2144,19 +2199,20 @@ public class GBuild extends ExtensionForm {
         presetFit.setDisable(presets == null || !presets.hasOrigin());
         String line = runLine;
         String brief = ghost == null ? "" : busy && line != null ? "Colocando…" : ghost.brief();
-        ghostStatus.setText(!brief.isEmpty() ? brief
-                : current.placesPreset() ? "Sem fantasma." : "Confirme a seleção para ver o fantasma.");
+        ghostStatus.setText(brief);
         tileMenu.refresh();
         int f = selection.floorIds().size(), w = selection.wallIds().size();
         int n = current == Screen.PAREDE ? w : current == Screen.APAGAR ? f + w : f;
+        String was = selCount.getText();
         selCount.setText(String.valueOf(n));
+        if (n > 0 && was != null && !was.equals(selCount.getText())) gbuild.ui.Motion.pop(selCount);
         selCount.setVisible(n > 0);
         selCount.setManaged(n > 0);
         selCount.setTooltip(new Tooltip(current == Screen.PAREDE ? w + " de parede"
                 : f + " mobis" + (w > 0 && current != Screen.EXPORTAR ? " + " + w + " de parede" : "")));
         roomInfo.setText(f + " mobis · piso incluído");
         String roomName = roomNames.get(roomId);
-        roomBadge.setText(!room.inRoom() ? "Fora de um quarto" : (roomName != null ? roomName : "Quarto " + room.width() + "×" + room.height()));
+        gbuild.ui.Motion.fadeText(roomBadge, !room.inRoom() ? "Fora de um quarto" : (roomName != null ? roomName : "Quarto " + room.width() + "×" + room.height()));
         roomBadge.setTooltip(new Tooltip(room.inRoom() ? room.width() + "×" + room.height() + " · " + room.floor().size() + " mobis" : ""));
         roomDot.getStyleClass().setAll("gb-dot", room.inRoom() ? "on" : "off");
         if (current == Screen.EXPORTAR && !settingsOpen) updateExportPreview();

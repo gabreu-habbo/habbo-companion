@@ -22,10 +22,15 @@ public class HeightPad extends VBox {
         step.focusedProperty().addListener((o, was, now) -> {
             if (!now) step.setText(String.format(java.util.Locale.ROOT, "%d,%02d", hundredths() / 100, hundredths() % 100));
         });
-        Button up = key("plus", "Subir", () -> onHeight.accept(hundredths()));
-        Button down = key("minus", "Descer", () -> onHeight.accept(-hundredths()));
+        up = key("plus", "Subir", () -> onHeight.accept(hundredths()));
+        down = key("minus", "Descer", () -> onHeight.accept(-hundredths()));
         getChildren().addAll(up, step, down);
     }
+
+    private Button up, down;
+
+    /** Lights + or −: a keyboard shortcut shows which key it stood for. */
+    public void flash(boolean rise) { Motion.flash(rise ? up : down); }
 
     /** The step in hundredths, at least 1. */
     public int hundredths() { return parseHundredths(step.getText(), 0.10); }

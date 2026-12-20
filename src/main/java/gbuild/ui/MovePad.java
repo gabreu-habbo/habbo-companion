@@ -12,6 +12,7 @@ public class MovePad extends GridPane {
 
     private int step = 1;
     private final Button stepBtn = new Button();
+    private final java.util.Map<Direction, Button> keys = new java.util.EnumMap<>(Direction.class);
 
     public MovePad(BiConsumer<Direction, Integer> onMove) {
         setHgap(4);
@@ -23,6 +24,7 @@ public class MovePad extends GridPane {
             b.getStyleClass().add("gb-key");
             b.setTooltip(new Tooltip(tip(d)));
             b.setOnAction(e -> onMove.accept(d, step));
+            keys.put(d, b);
             add(b, d.col, d.row);
         }
         stepBtn.setText(label());
@@ -35,7 +37,10 @@ public class MovePad extends GridPane {
     public int step() { return step; }
 
     /** Next distance: ×1 → ×3 → ×9 → ×1 (the center key, or its shortcut). */
-    public void cycleStep() { step = Direction.nextStep(step); stepBtn.setText(label()); }
+    public void cycleStep() { step = Direction.nextStep(step); stepBtn.setText(label()); Motion.flash(stepBtn); }
+
+    /** Lights the key of a direction: a keyboard shortcut shows which key it stood for. */
+    public void flash(Direction d) { Button b = keys.get(d); if (b != null) Motion.flash(b); }
 
     private String label() { return "×" + step; }
 

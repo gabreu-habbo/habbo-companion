@@ -104,7 +104,11 @@
 .gb-root .gb-main-tab, .gb-root .gb-main-tab:hover, .gb-root .gb-main-tab:selected, .gb-root .gb-main-tab:focused { -fx-font-size: 13.5px; }
 .gb-root .gb-main-tab .gb-ico { -fx-stroke: #a0a5b0; }
 .gb-root .gb-main-tab:hover { -fx-background-color: #1a1b20; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
-.gb-root .gb-main-tab:selected { -fx-background-color: #ffd23f; -fx-border-color: transparent; -fx-text-fill: #16171b; }
+.gb-root .gb-main-tab:selected { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #16171b; }
+/* the marks that slide between tabs (gbuild.ui.Slide) */
+.gb-main-pill { -fx-background-color: #ffd23f; -fx-background-radius: 7; }
+.gb-sub-line { -fx-background-color: #ffd23f; }
+.gb-seg-mark { -fx-background-color: #262930; -fx-background-radius: 6; }
 .gb-root .gb-main-tab:selected .gb-ico { -fx-stroke: #16171b; }
 
 .gb-sub-tabs { -fx-padding: 8 0 0 0; -fx-border-color: transparent transparent #2a2d34 transparent; }
@@ -115,7 +119,7 @@
 }
 .gb-root .gb-sub-tab .gb-ico { -fx-stroke: #a0a5b0; }
 .gb-root .gb-sub-tab:hover { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
-.gb-root .gb-sub-tab:selected { -fx-background-color: transparent; -fx-border-color: transparent transparent #ffd23f transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-sub-tab:selected { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
 .gb-root .gb-sub-tab:selected .gb-ico { -fx-stroke: #eceef2; }
 
 .gb-settings-head { -fx-padding: 0 0 12 0; -fx-border-color: transparent transparent #2a2d34 transparent; }
@@ -148,7 +152,7 @@
 }
 .gb-root .gb-seg .gb-ico { -fx-stroke: #a0a5b0; }
 .gb-root .gb-seg:hover { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
-.gb-root .gb-seg:selected { -fx-background-color: #262930; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
+.gb-root .gb-seg:selected { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #eceef2; }
 .gb-root .gb-seg:selected .gb-ico { -fx-stroke: #eceef2; }
 .gb-root .gb-seg:focused { -fx-border-color: transparent; }
 /* blue dot beside a mode that is armed (clicks in the room pick furni); it blinks */
@@ -378,3 +382,26 @@
 .gb-root .gb-types-btn .label { -fx-text-fill: #eceef2; -fx-font-weight: 600; }
 .gb-root .gb-types-btn:active .label { -fx-text-fill: #ffd23f; }
 .gb-root .gb-section-meta { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }
+
+/* connection screen (companion.ui.Gate): covers the app until the player is in the hotel */
+.gb-gate { -fx-background-color: radial-gradient(center 50% 34%, radius 70%, #1f2026 0%, #16171b 70%); -fx-font-family: "Segoe UI"; }
+.gb-gate-halo { -fx-fill: radial-gradient(center 50% 50%, radius 50%, #ffd23f66 0%, #ffd23f00 100%); }
+.gb-gate .gb-gate-name { -fx-text-fill: #eceef2; -fx-font-size: 21px; -fx-font-weight: 700; }
+.gb-gate .gb-gate-tagline { -fx-text-fill: #a0a5b0; -fx-font-size: 13px; }
+.gb-gate-card { -fx-background-color: #1b1c21; -fx-background-radius: 10; -fx-border-color: #2a2d34; -fx-border-radius: 10; -fx-padding: 4 16 4 16; -fx-pref-width: 280; }
+.gb-gate-row { -fx-min-height: 40; -fx-border-color: transparent transparent #24262c transparent; }
+.gb-gate-card > .gb-gate-row:last-child { -fx-border-color: transparent; }
+.gb-gate .gb-gate-step { -fx-text-fill: #6f7480; -fx-font-size: 13px; -fx-font-weight: 600; }
+.gb-gate .gb-gate-row-now .gb-gate-step, .gb-gate .gb-gate-row-error .gb-gate-step { -fx-text-fill: #eceef2; }
+.gb-gate .gb-gate-row-done .gb-gate-step { -fx-text-fill: #a0a5b0; }
+.gb-gate-mark { -fx-background-radius: 11; -fx-border-radius: 11; -fx-border-width: 1.5; }
+.gb-gate-next { -fx-border-color: #3a3d45; }
+.gb-gate-now { -fx-border-color: #ffd23f; -fx-background-color: #ffd23f1f; }
+.gb-gate-done { -fx-background-color: #3ccf8e; -fx-border-color: #3ccf8e; }
+.gb-gate-error { -fx-background-color: #ff6b7d; -fx-border-color: #ff6b7d; }
+.gb-gate-done .gb-ico { -fx-stroke: #16171b; -fx-stroke-width: 2.4; }
+.gb-gate .gb-gate-num { -fx-text-fill: #6f7480; -fx-font-size: 11px; -fx-font-weight: 700; }
+.gb-gate .gb-gate-now .gb-gate-num { -fx-text-fill: #ffd23f; }
+.gb-gate .gb-gate-error .gb-gate-num { -fx-text-fill: #16171b; }
+.gb-gate .gb-gate-status { -fx-text-fill: #a0a5b0; -fx-font-size: 12px; }
+.gb-gate .gb-gate-status-error { -fx-text-fill: #ff8f9d; }

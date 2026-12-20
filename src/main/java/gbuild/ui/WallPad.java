@@ -19,6 +19,8 @@ public class WallPad extends GridPane {
     private final Move move;
     private int step = 1;
 
+    private final java.util.Map<Direction, Button> keys = new java.util.EnumMap<>(Direction.class);
+
     public WallPad(boolean square, Move move) {
         this.square = square;
         this.move = move;
@@ -33,6 +35,7 @@ public class WallPad extends GridPane {
             b.getStyleClass().add("gb-key");
             b.setTooltip(new Tooltip(tip(d)));
             b.setOnAction(e -> press(d));
+            keys.put(d, b);
             add(b, d.col, d.row);
         }
         Button stepBtn = new Button(label());
@@ -51,6 +54,7 @@ public class WallPad extends GridPane {
     /** Clicks the arrow of that direction, if this pad has it. */
     public void press(Direction d) {
         if (!has(d)) return;
+        Motion.flash(keys.get(d));
         int s = step;
         if (square) {
             // ↖ x−1, ↗ y−1, ↘ x+1, ↙ y+1: each diagonal follows one line of the floor

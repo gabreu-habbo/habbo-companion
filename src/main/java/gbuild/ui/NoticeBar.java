@@ -133,7 +133,7 @@ public final class NoticeBar {
         button.setSelected(open);
         register.setVisible(open);
         register.setManaged(open);
-        if (open) dot.setVisible(false);
+        if (open) { dot.setVisible(false); Motion.enter(register, 0, 12); }
         onResize.run();
     }
 
@@ -155,15 +155,8 @@ public final class NoticeBar {
         toastLink.setManaged(err);
         boolean fresh = !toast.isVisible();
         toast.setVisible(true);
-        if (fresh) {                                   // a short slide up: noticed, without getting in the way
-            toast.setOpacity(0);
-            toast.setTranslateY(8);
-            javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(Duration.millis(160), toast);
-            f.setToValue(1);
-            javafx.animation.TranslateTransition m = new javafx.animation.TranslateTransition(Duration.millis(160), toast);
-            m.setToY(0);
-            new javafx.animation.ParallelTransition(f, m).play();
-        }
+        if (fresh) Motion.enter(toast, 0, 8);         // a short slide up: noticed, without getting in the way
+        if (err) Motion.shake(toast);                  // an error also shakes once, so it is not taken for news
         hide.stop();
         // a click asked stays until the next notice; the rest go away by themselves
         if (t != Notice.Tone.PROMPT) {

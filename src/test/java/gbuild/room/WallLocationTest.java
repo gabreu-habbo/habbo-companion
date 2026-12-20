@@ -27,4 +27,13 @@ class WallLocationTest {
     void invalidTextGivesNull() {
         assertNull(WallLocation.tryParse("abc"));
     }
+
+    @Test
+    void spacingAndCaseVariationsStillParse() {
+        WallLocation w = WallLocation.tryParse(":w=3,7  l=12,35 R");
+        assertNotNull(w);
+        assertEquals(":w=3,7 l=12,35 r", w.format());
+        assertNotNull(WallLocation.tryParse(":w=3, 7 l=-2, 35 L"));
+        assertNotNull(WallLocation.tryParse("w=3,7 l=12,35 l"), "without the leading colon");
+    }
 }

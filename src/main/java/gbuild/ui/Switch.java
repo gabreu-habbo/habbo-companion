@@ -17,7 +17,7 @@ public final class Switch extends ToggleButton {
         track.getStyleClass().add("gb-switch-track");
         StackPane.setAlignment(knob, Pos.CENTER_LEFT);
         knob.setTranslateX(3);
-        selectedProperty().addListener((o, a, b) -> knob.setTranslateX(b ? 19 : 3));
+        selectedProperty().addListener((o, a, b) -> Motion.slideX(knob, b ? 19 : 3));
         setGraphic(track);
         getStyleClass().add("gb-switch");
         setSelected(on);

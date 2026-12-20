@@ -6,7 +6,8 @@ import java.util.regex.Pattern;
 /** A wall item location as Habbo writes it: ":w=x,y l=ox,oy l|r". */
 public record WallLocation(int x, int y, int ox, int oy, boolean left) {
 
-    private static final Pattern P = Pattern.compile(":w=(-?\\d+),(-?\\d+) l=(-?\\d+),(-?\\d+) ([lr])");
+    private static final Pattern P = Pattern.compile(
+            ":?w=\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s+l=\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s+([lrLR])");
 
     public static WallLocation parse(String s) {
         WallLocation w = tryParse(s);
@@ -19,7 +20,7 @@ public record WallLocation(int x, int y, int ox, int oy, boolean left) {
         Matcher m = P.matcher(s.trim());
         if (!m.matches()) return null;
         return new WallLocation(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
-                Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)), m.group(5).equals("l"));
+                Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)), m.group(5).equalsIgnoreCase("l"));
     }
 
     public String format() {

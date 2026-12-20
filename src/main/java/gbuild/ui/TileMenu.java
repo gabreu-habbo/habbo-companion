@@ -131,6 +131,7 @@ public final class TileMenu {
         keep.setOnAction(e -> { keep.setSelected(true); onSteps.accept(0); });
         follow.setOnAction(e -> { follow.setSelected(true); onSteps.accept(1); });
         HBox stepsBox = new HBox(2, keep, follow);
+        Slide.block(stepsBox, keep, follow);
         stepsBox.getStyleClass().add("gb-segmented");
 
         Label title = new Label("Lajota");
@@ -192,6 +193,7 @@ public final class TileMenu {
         if (button.getScene() != null) ((Region) panel).getStylesheets().setAll(button.getScene().getStylesheets());
         Bounds b = button.localToScreen(button.getBoundsInLocal());
         popup.show(button, b.getMinX(), b.getMaxY() + 6);
+        Motion.drop(panel);
         // keep it inside the window: open to the left of the button when it would pass the right edge
         double w = ((Region) panel).getWidth();
         double right = button.getScene().getWindow().getX() + button.getScene().getWindow().getWidth();

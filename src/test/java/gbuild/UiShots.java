@@ -32,6 +32,7 @@ public class UiShots {
                 FXMLLoader l = new FXMLLoader(UiShots.class.getResource("/gbuild/gbuild.fxml"));
                 Parent root = l.load();
                 GBuild ui = l.getController();
+                gbuild.ui.Motion.setOn(false);              // pictures of the screens at rest
                 Scene scene = new Scene(root);
                 scene.getStylesheets().add(UiShots.class.getResource("/gearth/ui/themes/G-Earth_Dark/styling.css").toExternalForm());
                 scene.getStylesheets().add(UiShots.class.getResource("/gbuild/styles.css").toExternalForm());
@@ -117,6 +118,7 @@ public class UiShots {
                 FXMLLoader l = new FXMLLoader(UiShots.class.getResource("/gbuild/gbuild.fxml"));
                 Parent root = l.load();
                 GBuild ui = l.getController();
+                gbuild.ui.Motion.setOn(false);              // pictures of the screens at rest
                 Scene scene = new Scene(root);
                 scene.getStylesheets().add(UiShots.class.getResource("/gearth/ui/themes/G-Earth_Dark/styling.css").toExternalForm());
                 scene.getStylesheets().add(UiShots.class.getResource("/gbuild/styles.css").toExternalForm());

@@ -162,6 +162,7 @@ public final class TypesMenu {
         if (button.getScene() != null) panel.getStylesheets().setAll(button.getScene().getStylesheets());
         Bounds b = button.localToScreen(button.getBoundsInLocal());
         popup.show(button, b.getMinX(), b.getMaxY() + 6);
+        Motion.drop(panel);
         double right = button.getScene().getWindow().getX() + button.getScene().getWindow().getWidth();
         if (popup.getX() + panel.getWidth() > right - 8)
             popup.setX(Math.max(button.getScene().getWindow().getX() + 8, right - panel.getWidth() - 8));

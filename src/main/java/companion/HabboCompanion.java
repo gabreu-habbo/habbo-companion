@@ -21,6 +21,9 @@ public final class HabboCompanion extends Application {
 
     private Engine engine;
     private GBuild tool;
+    private final GameWatch watch = new GameWatch();
+    private companion.ui.Gate gate;
+    private final java.util.concurrent.atomic.AtomicBoolean closing = new java.util.concurrent.atomic.AtomicBoolean();
 
     public static void main(String[] args) {
         if (Elevation.relaunchIfNeeded(args)) return;   // the copy with administrator rights takes over
@@ -39,7 +42,11 @@ public final class HabboCompanion extends Application {
         Parent root = loader.load();
         tool = loader.getController();
         String css = GBuild.class.getResource("/gbuild/styles.css").toExternalForm();
-        Scene scene = new Scene(root);
+        // the connection screen covers the app until the player is in the hotel; then the app comes in
+        gate = new companion.ui.Gate(HabboCompanion.class.getResource("/companion/icon-256.png"));
+        Scene scene = new Scene(new javafx.scene.layout.StackPane(root, gate));
+        gbuild.ui.Motion.install(scene);
+        tool.onLogin = name -> gate.welcome(name, () -> gbuild.ui.Motion.enter(root, 0, 10));
         // the dark base G-Build was drawn on (G-Earth applied it around extension windows), then G-Build's own style
         scene.getStylesheets().add(GBuild.class.getResource("/gearth/ui/themes/G-Earth_Dark/styling.css").toExternalForm());
         scene.getStylesheets().add(css);
@@ -56,8 +63,8 @@ public final class HabboCompanion extends Application {
         local.setConsole(tool::note);
         local.setTool(new LocalExtension.Lifecycle() {
             public void init() { tool.initExtension(); }
-            public void started() { tool.onStartConnection(); }
-            public void ended() { tool.gameGone(); }
+            public void started() { tool.onStartConnection(); watch.connected(GameWatch.clientRunning()); }
+            public void ended() { watch.ended(); tool.gameGone(); Platform.runLater(gate::lost); }
         });
         tool.extension = local;
         tool.primaryStage = stage;
@@ -65,7 +72,7 @@ public final class HabboCompanion extends Application {
         tool.fieldsInitialized.fireEvent(Runnable::run);
 
         engine = new Engine(local::modifyMessage, e -> tool.note("Erro numa ferramenta: " + e), new Engine.Events() {
-            public void status(Engine.Status s) { Platform.runLater(() -> tool.note(text(s))); }
+            public void status(Engine.Status s) { Platform.runLater(() -> { gate.status(s); tool.note(text(s)); }); }
             public void connected(Engine.Hotel hotel, PacketInfoManager packets) { local.connected(hotel, packets); }
             public void disconnected() { local.onEndConnection(); }
         });
@@ -78,6 +85,23 @@ public final class HabboCompanion extends Application {
         companion.ui.WindowChrome.dress(stage);
         tool.onShow();
         engine.start();
+        watchGame();
+    }
+
+    /** Closes the app with the game: checks every 2 s, once the game left, whether Habbo.exe is gone too. */
+    private void watchGame() {
+        Thread t = new Thread(() -> {
+            while (!closing.get()) {
+                try { Thread.sleep(2000); } catch (InterruptedException e) { return; }
+                if (watch.shouldClose(GameWatch::clientRunning)) {
+                    tool.note("O Habbo fechou: fechando o Habbo Companion.");
+                    Platform.runLater(this::shutdown);
+                    return;
+                }
+            }
+        }, "companion-game-watch");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static String text(Engine.Status s) {
@@ -91,9 +115,21 @@ public final class HabboCompanion extends Application {
         };
     }
 
+    /** Ends the process every time: if putting the connection back hangs, it is cut after 8 s, never left in the background. */
     private void shutdown() {
-        tool.onHide();
-        Thread t = new Thread(() -> { engine.stop(); Platform.exit(); System.exit(0); }, "companion-exit");
+        if (!closing.compareAndSet(false, true)) return;
+        try { tool.onHide(); } catch (RuntimeException ignored) { }
+        Thread guard = new Thread(() -> {
+            try { Thread.sleep(8000); } catch (InterruptedException ignored) { }
+            Runtime.getRuntime().halt(0);
+        }, "companion-exit-guard");
+        guard.setDaemon(true);
+        guard.start();
+        Thread t = new Thread(() -> {
+            try { engine.stop(); } catch (RuntimeException ignored) { }
+            Platform.exit();
+            System.exit(0);
+        }, "companion-exit");
         t.start();
     }
 }
